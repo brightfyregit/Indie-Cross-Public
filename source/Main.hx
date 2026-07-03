@@ -22,6 +22,11 @@ import sys.FileSystem;
 import sys.io.File;
 import sys.io.Process;
 
+#if mobile
+import mobile.MobileControls;
+import mobile.MobileNavUtil;
+#end
+
 #if debug
 // import flixel.addons.studio.FlxStudio;
 #end
@@ -111,6 +116,10 @@ class Main extends Sprite
 			gameHeight = Math.ceil(stageHeight / zoom);
 		}
 
+		#if mobile
+		initMobile();
+		#end
+
 		game = new FlxGame(gameWidth, gameHeight, initialState, zoom, framerate, framerate, skipSplash, startFullscreen);
 
 		#if (debug && poly)
@@ -146,6 +155,18 @@ class Main extends Sprite
 	var game:FlxGame;
 	var oldVol:Float = 1.0;
 	var newVol:Float = 0.3;
+
+	#if mobile
+	function initMobile():Void
+	{
+		MobileNavUtil.init();
+		MobileControls.mode = MobileControls.getMode();
+		
+		// Default FPS to false on mobile
+		if (FlxG.save.data.showFPS == null)
+			FlxG.save.data.showFPS = false;
+	}
+	#end
 
 	public static var focused:Bool = true;
 

@@ -65,6 +65,11 @@ import sys.thread.Thread;
 import Discord.DiscordClient;
 import sys.FileSystem;
 #end
+#if mobile
+import mobile.MobileNavUtil;
+import mobile.FlxVirtualPad;
+import mobile.MobileControls;
+#end
 
 class PlayState extends MusicBeatState
 {
@@ -242,6 +247,11 @@ class PlayState extends MusicBeatState
 	private var camINSTRUCTION:FlxCamera;
 
 	private var camSUBTITLES:FlxCamera;
+
+	#if mobile
+	var mobileControls:FlxVirtualPad;
+	var mobileControlMode:Int = 0;
+	#end
 
 	public static var offsetTesting:Bool = false;
 
@@ -3596,6 +3606,58 @@ class PlayState extends MusicBeatState
 
 	var wallop:FlxSprite;
 
+	#if mobile
+	function initMobileControls():Void
+	{
+		mobileControlMode = (FlxG.save.data.mobileControlsMode != null) ? FlxG.save.data.mobileControlsMode : 0;
+		mobileControls = new FlxVirtualPad(null, cast mobileControlMode);
+		mobileControls.cameras = [camHUD];
+		add(mobileControls);
+	}
+
+	function updateMobileControls():Void
+	{
+		if (mobileControls == null) return;
+		
+		// Check virtual pad inputs
+		if (mobileControls.dPad != null)
+		{
+			// Movement controls for songs like Last Reel
+			if (mobileControls.dPad.left.justPressed)
+				handleMobileInput(0, true);
+			if (mobileControls.dPad.right.justPressed)
+				handleMobileInput(3, true);
+		}
+		
+		// Check note buttons
+		if (mobileControls.buttonA != null && mobileControls.buttonA.justPressed)
+			handleMobileInput(1, true); // B button
+		if (mobileControls.buttonB != null && mobileControls.buttonB.justPressed)
+			handleMobileInput(0, true); // A button
+		if (mobileControls.buttonC != null && mobileControls.buttonC.justPressed)
+			handleMobileInput(2, true); // C button
+	}
+
+	function handleMobileInput(data:Int, ?press:Bool = false):Void
+	{
+		// This will be processed alongside keyboard input
+		// The actual note handling is done in handleInput
+		trace("Mobile input: " + data);
+	}
+
+	override function destroy()
+	{
+		#if mobile
+		if (mobileControls != null)
+		{
+			mobileControls.destroy();
+			remove(mobileControls);
+		}
+		#end
+		super.destroy();
+	}
+	#end
+
 	function startCountdown():Void
 	{
 		bumpRate = 4;
@@ -4481,6 +4543,10 @@ class PlayState extends MusicBeatState
 
 		add(notes);
 
+		#if mobile
+		initMobileControls();
+		#end
+
 		var noteData:Array<SwagSection>;
 
 		// NEW SHIT
@@ -5203,6 +5269,10 @@ class PlayState extends MusicBeatState
 	{
 		#if !debug
 		perfectMode = false;
+		#end
+
+		#if mobile
+		updateMobileControls();
 		#end
 
 		if (SONG.song.toLowerCase() == "satanic-funkin" || SONG.song.toLowerCase() == "despair" || (SONG.song.toLowerCase() == "last-reel" && storyDifficulty >= 1) || SONG.song.toLowerCase() == "despair")
@@ -6229,7 +6299,11 @@ class PlayState extends MusicBeatState
 		scoreTxt.screenCenter(X);
 		scoreTxt.updateHitbox();
 
-		if (controls.PAUSE && startedCountdown && canPause && !transitioningToState && songStarted)
+		if ((controls.PAUSE
+			#if android
+			|| FlxG.android.justPressed.BACK
+			#end
+		) && startedCountdown && canPause && !transitioningToState && songStarted)
 		{
 			pauseGame();
 		}

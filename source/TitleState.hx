@@ -11,6 +11,10 @@ import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
 import openfl.system.System;
 
+#if mobile
+import mobile.MobileNavUtil;
+#end
+
 using StringTools;
 
 class TitleState extends MusicBeatState
@@ -227,6 +231,15 @@ class TitleState extends MusicBeatState
 				FlxTween.tween(skipText, {alpha: 0}, 1, {ease: FlxEase.quadIn, startDelay: 4});
 			}
 		}
+
+		#if android
+		if (FlxG.android.justPressed.BACK)
+		{
+			#if mobile
+			flash.system.System.exit(0);
+			#end
+		}
+		#end
 
 		super.update(elapsed);
 	}

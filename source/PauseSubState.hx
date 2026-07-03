@@ -242,7 +242,11 @@ class PauseSubState extends MusicBeatSubstate
 			accept();
 		}
 
-		if (controls.BACK)
+		if (controls.BACK
+			#if android
+			|| FlxG.android.justPressed.BACK
+			#end
+		)
 		{
 			backOut();
 		}

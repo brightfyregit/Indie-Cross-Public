@@ -1,0 +1,82 @@
+name: Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master, android-port ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Checkout submodules
+        run: |
+          git submodule update --init --recursive
+          
+      - name: Setup Haxe
+        run: |
+          sudo add-apt-repository ppa:haxe/releases -y
+          sudo apt-get update
+          sudo apt-get install -y haxe
+          haxelib setup
+          
+      - name: Install Haxe dependencies
+        run: |
+          haxelib install lime 7.9.0
+          haxelib install openfl 9.2.1
+          haxelib install flixel 5.3.1
+          haxelib install flixel-addons 3.2.0
+          haxelib install flixel-ui 2.5.0
+          haxelib install hxCodec 3.0.2
+          haxelib install SScript 6.1.80
+          haxelib install tjson
+          haxelib git linc_luajit https://github.com/Aidan63/linc_luajit
+          haxelib git discord_rpc https://github.com/Aidan63/linc_discord-rpc
+          haxelib git systools https://github.com/haya3218/systools
+          haxelib run lime rebuild systools linux
+          
+      - name: Setup Android SDK
+        run: |
+          sudo apt-get install -y openjdk-17-jdk
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline-tools.zip
+          unzip -q cmdline-tools.zip
+          mkdir -p ~/android-sdk/cmdline-tools
+          mv cmdline-tools ~/android-sdk/cmdline-tools/latest
+          echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> $GITHUB_ENV
+          export PATH="$PATH:$HOME/android-sdk/cmdline-tools/latest/bin:$HOME/android-sdk/platform-tools"
+          yes | ~/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          ~/android-sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-32" "build-tools;32.0.0"
+          
+      - name: Build Android APK (Debug)
+        run: |
+          export PATH="$PATH:$HOME/android-sdk/cmdline-tools/latest/bin:$HOME/android-sdk/platform-tools"
+          export ANDROID_SDK_ROOT=$HOME/android-sdk
+          haxelib run lime setup android
+          yes | haxelib run lime setup android
+          haxelib run lime build android -debug
+          
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: indie-cross-debug-apk
+          path: export/android/bin/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+          
+      - name: Build Android APK (Release)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        run: |
+          export PATH="$PATH:$HOME/android-sdk/cmdline-tools/latest/bin:$HOME/android-sdk/platform-tools"
+          export ANDROID_SDK_ROOT=$HOME/android-sdk
+          haxelib run lime build android -release
+          
+      - name: Upload Release APK
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: indie-cross-release-apk
+          path: export/android/bin/app/build/outputs/apk/release/*.apk
+          retention-days: 30

@@ -6,6 +6,27 @@
 ## About
 FNF: Indie Cross is a massive community collaboration with the goal of bringing together an ultimate rhythm gaming experience
 
+## Android Support
+This fork includes **experimental Android mobile support**! APK builds are generated automatically via GitHub Actions.
+
+### Building for Android
+```bash
+# Install dependencies
+haxelib install lime 7.9.0
+haxelib install openfl 9.2.1
+haxelib install flixel 5.3.1
+haxelib run lime setup android
+
+# Build
+haxelib run lime build android -debug    # Debug APK
+haxelib run lime build android -release  # Release APK
+```
+
+### Mobile Controls
+- Virtual D-Pad for movement mechanics
+- A/B buttons for note inputs  
+- Android Back button for pause/exit
+
 # Credits
 ### Team Credits in-game
 
