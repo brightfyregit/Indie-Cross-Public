@@ -1,5 +1,9 @@
 package;
 
+#if !cpp
+import Discord.DiscordClient; // web: the class exists but does nothing
+#end
+
 import lime.math.Vector2;
 import offsetMenus.AnimationDebug;
 import background.BendyBoy;
@@ -53,7 +57,7 @@ import openfl.media.Sound;
 import openfl.ui.KeyLocation;
 import openfl.ui.Keyboard;
 import openfl.utils.Assets;
-#if mobile
+#if (mobile || html5)
 import android.TouchKeys;
 import android.flixel.FlxHitbox;
 import android.flixel.FlxVirtualPad;
@@ -483,7 +487,7 @@ class PlayState extends MusicBeatState
 		dumpAddt = false;
 	}
 
-	#if mobile
+	#if (mobile || html5)
 	/** Touch controls: the four note lanes plus this song's dodge / attack buttons. */
 	var mobileHitbox:FlxHitbox;
 	var mobilePauseButton:FlxSprite;
@@ -576,24 +580,6 @@ class PlayState extends MusicBeatState
 			mobileHitbox.visible = show;
 		if (mobilePauseButton != null)
 			mobilePauseButton.visible = show;
-		// register the 4 note lanes so touches become real arrow-key presses (before the icons so icons win on overlap)
-		if (mobileHitbox != null)
-		{
-			if (show)
-			{
-				TouchKeys.register(mobileHitbox.buttonLeft, TouchKeys.KEY_LEFT);
-				TouchKeys.register(mobileHitbox.buttonDown, TouchKeys.KEY_DOWN);
-				TouchKeys.register(mobileHitbox.buttonUp, TouchKeys.KEY_UP);
-				TouchKeys.register(mobileHitbox.buttonRight, TouchKeys.KEY_RIGHT);
-			}
-			else
-			{
-				TouchKeys.unregister(mobileHitbox.buttonLeft);
-				TouchKeys.unregister(mobileHitbox.buttonDown);
-				TouchKeys.unregister(mobileHitbox.buttonUp);
-				TouchKeys.unregister(mobileHitbox.buttonRight);
-			}
-		}
 		// the icons only work while the touch controls are up (not under the pause menu);
 		// registered after the lanes so a touch on an icon presses the icon, not the lane under it
 		if (mobileAttackIcon)
@@ -2631,7 +2617,7 @@ class PlayState extends MusicBeatState
 				dodgeHud.alpha = 0.0001;
 		}
 
-		#if mobile
+		#if (mobile || html5)
 		createMobileControls();
 		#end
 
@@ -3742,7 +3728,7 @@ class PlayState extends MusicBeatState
 	{
 		bumpRate = 4;
 
-		#if mobile
+		#if (mobile || html5)
 		showMobileControls(true);
 		#end
 
@@ -5024,7 +5010,7 @@ class PlayState extends MusicBeatState
 
 	override function openSubState(SubState:FlxSubState)
 	{
-		#if mobile
+		#if (mobile || html5)
 		showMobileControls(false);
 		#end
 
@@ -5129,7 +5115,7 @@ class PlayState extends MusicBeatState
 
 	override function closeSubState()
 	{
-		#if mobile
+		#if (mobile || html5)
 		if (startedCountdown && !dead)
 			showMobileControls(true);
 		#end
@@ -5450,7 +5436,7 @@ class PlayState extends MusicBeatState
 			mechAnim.alpha = mechInstructions.alpha;
 		}
 
-		if (hasInstruction && (controls.ACCEPT #if mobile || FlxG.mouse.justPressed #end) && !inCutscene && !videoPlaying)
+		if (hasInstruction && (controls.ACCEPT #if (mobile || html5) || FlxG.mouse.justPressed #end) && !inCutscene && !videoPlaying)
 		{
 			hasInstruction = false;
 			camGame.visible = true;
@@ -6397,9 +6383,7 @@ class PlayState extends MusicBeatState
 		{
 			cannotDie = true;
 			transitioningToState = true;
-			#if cpp
 			DiscordClient.changePresence("Chart Editor", null, null, true);
-			#end
 			FlxG.switchState(new ChartingState());
 			Application.current.window.onFocusOut.remove(onWindowFocusOut);
 			FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, handleInput);
@@ -7441,7 +7425,7 @@ class PlayState extends MusicBeatState
 			});
 		}
 
-		#if mobile
+		#if (mobile || html5)
 		if (mobileHeartPad != null)
 		{
 			var showPad:Bool = utmode && mobileHitbox != null && mobileHitbox.visible;
@@ -7858,7 +7842,7 @@ class PlayState extends MusicBeatState
 
 	function endSong():Void
 	{
-		#if mobile
+		#if (mobile || html5)
 		showMobileControls(false);
 		#end
 
@@ -7999,9 +7983,7 @@ class PlayState extends MusicBeatState
 				{
 					if (SONG.song.toLowerCase().contains('gose'))
 					{
-						#if sys
-						Sys.exit(0);
-						#end
+						openfl.system.System.exit(0);
 					}
 					else
 					{
@@ -10297,7 +10279,6 @@ class PlayState extends MusicBeatState
 
 			songLength = FlxG.sound.music.length;
 
-			#if cpp
 			// Updating Discord Rich Presence (with Time Left)
 			var disSong:String = SONG.song;
 			if (HelperFunctions.shouldBeHidden(SONG.song.toLowerCase()))
@@ -10317,7 +10298,6 @@ class PlayState extends MusicBeatState
 				+ misses, iconRPC, true,
 				songLength
 				- Conductor.songPosition);
-			#end
 		}
 	}
 
