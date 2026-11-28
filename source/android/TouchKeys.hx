@@ -74,13 +74,15 @@ class TouchKeys
 	 * `chooseLocation` (optional) picks the key side (left/right SHIFT) at the moment of the touch.
 	 * `margin` makes the touch area bigger than the sprite (for small icons).
 	 */
-	public static function register(sprite:FlxSprite, keyCode:Int, location:Int = 0, ?chooseLocation:Void->Int, margin:Float = 0):Void
+	public static function register(sprite:FlxSprite, keyCode:Int, location:Int = 0, ?chooseLocation:Void->Int, margin:Float = 0,
+			offWhenFaded:Bool = false):Void
 	{
 		init();
 		unregister(sprite);
 		var zone = new TouchZone(sprite, keyCode, location);
 		zone.chooseLocation = chooseLocation;
 		zone.margin = margin;
+		zone.offWhenFaded = offWhenFaded;
 		zones.push(zone);
 	}
 
@@ -311,6 +313,8 @@ private class TouchZone
 	public var location:Int;
 	public var chooseLocation:Void->Int;
 	public var margin:Float = 0;
+	/** for icons: not pressable while faded out (the note lanes are see-through on purpose) */
+	public var offWhenFaded:Bool = false;
 
 	public function new(sprite:FlxSprite, keyCode:Int, location:Int)
 	{
@@ -324,8 +328,10 @@ private class TouchZone
 
 	public function contains(gameX:Float, gameY:Float):Bool
 	{
-		// hidden or faded-out sprites (like a mechanic icon that is not in use) are not buttons
-		if (sprite == null || !sprite.exists || !sprite.alive || !sprite.visible || sprite.alpha < 0.01)
+		if (sprite == null || !sprite.exists || !sprite.alive || !sprite.visible)
+			return false;
+		// a faded-out mechanic icon (not in use right now) is not a button
+		if (offWhenFaded && sprite.alpha < 0.01)
 			return false;
 
 		var cam:FlxCamera = (sprite.cameras != null && sprite.cameras.length > 0) ? sprite.cameras[0] : FlxG.camera;
