@@ -585,14 +585,14 @@ class PlayState extends MusicBeatState
 		if (mobileAttackIcon)
 		{
 			if (show)
-				TouchKeys.register(attackHud, TouchKeys.KEY_SHIFT, TouchKeys.LOCATION_LEFT, mobileAttackSide, 25);
+				TouchKeys.register(attackHud, TouchKeys.KEY_SHIFT, TouchKeys.LOCATION_LEFT, mobileAttackSide, 25, true);
 			else
 				TouchKeys.unregister(attackHud);
 		}
 		if (mobileDodgeIcon)
 		{
 			if (show)
-				TouchKeys.register(dodgeHud, TouchKeys.KEY_SPACE, 0, null, 25);
+				TouchKeys.register(dodgeHud, TouchKeys.KEY_SPACE, 0, null, 25, true);
 			else
 				TouchKeys.unregister(dodgeHud);
 		}
