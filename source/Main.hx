@@ -150,6 +150,16 @@ class Main extends Sprite
 		android.TouchKeys.init();
 		#end
 
+		#if html5
+		// web: keep the mouse cursor visible everywhere (the game hides it in songs),
+		// so the touch buttons can be tested on PC by clicking
+		FlxG.signals.postUpdate.add(function()
+		{
+			if (!FlxG.mouse.visible)
+				FlxG.mouse.visible = true;
+		});
+		#end
+
 		Application.current.window.onFocusOut.add(onWindowFocusOut);
 		Application.current.window.onFocusIn.add(onWindowFocusIn);
 	}
