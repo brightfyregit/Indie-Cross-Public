@@ -56,6 +56,7 @@ import openfl.utils.Assets;
 #if mobile
 import android.TouchKeys;
 import android.flixel.FlxHitbox;
+import android.flixel.FlxVirtualPad;
 import openfl.geom.Rectangle;
 #end
 
@@ -487,6 +488,8 @@ class PlayState extends MusicBeatState
 	var mobileHitbox:FlxHitbox;
 	var mobilePauseButton:FlxSprite;
 	var camMobile:FlxCamera;
+	/** d-pad shown while the Undertale heart can be moved (Sans songs), it presses the arrow keys like on PC */
+	var mobileHeartPad:FlxVirtualPad;
 
 	/** Which mechanic buttons this song needs (the same songs that show the dodge / attack icons). */
 	function mobileMechanics():HitboxMechanics
@@ -515,6 +518,12 @@ class PlayState extends MusicBeatState
 		mobileHitbox = new FlxHitbox(mobileMechanics());
 		mobileHitbox.cameras = [camMobile];
 		add(mobileHitbox);
+
+		// added after the hitbox so its buttons win where they overlap the lanes
+		mobileHeartPad = new FlxVirtualPad(FlxDPadMode.LEFT_FULL, FlxActionMode.NONE);
+		mobileHeartPad.cameras = [camMobile];
+		mobileHeartPad.visible = false;
+		add(mobileHeartPad);
 
 		// pause button: two white bars with a dark outline, top right corner (presses ESCAPE)
 		mobilePauseButton = new FlxSprite(FlxG.width - 105, 10);
@@ -7367,6 +7376,15 @@ class PlayState extends MusicBeatState
 				}
 			});
 		}
+
+		#if mobile
+		if (mobileHeartPad != null)
+		{
+			var showPad:Bool = utmode && mobileHitbox != null && mobileHitbox.visible;
+			if (mobileHeartPad.visible != showPad)
+				mobileHeartPad.visible = showPad;
+		}
+		#end
 
 		if (!inCutscene)
 			keyShit();
