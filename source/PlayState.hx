@@ -1,9 +1,5 @@
 package;
 
-#if !cpp
-import Discord.DiscordClient; // web: the class exists but does nothing
-#end
-
 import lime.math.Vector2;
 import offsetMenus.AnimationDebug;
 import background.BendyBoy;
@@ -57,7 +53,7 @@ import openfl.media.Sound;
 import openfl.ui.KeyLocation;
 import openfl.ui.Keyboard;
 import openfl.utils.Assets;
-#if (mobile || html5)
+#if mobile
 import android.TouchKeys;
 import android.flixel.FlxHitbox;
 import android.flixel.FlxVirtualPad;
@@ -487,7 +483,7 @@ class PlayState extends MusicBeatState
 		dumpAddt = false;
 	}
 
-	#if (mobile || html5)
+	#if mobile
 	/** Touch controls: the four note lanes plus this song's dodge / attack buttons. */
 	var mobileHitbox:FlxHitbox;
 	var mobilePauseButton:FlxSprite;
@@ -2617,7 +2613,7 @@ class PlayState extends MusicBeatState
 				dodgeHud.alpha = 0.0001;
 		}
 
-		#if (mobile || html5)
+		#if mobile
 		createMobileControls();
 		#end
 
@@ -3728,7 +3724,7 @@ class PlayState extends MusicBeatState
 	{
 		bumpRate = 4;
 
-		#if (mobile || html5)
+		#if mobile
 		showMobileControls(true);
 		#end
 
@@ -4156,8 +4152,10 @@ class PlayState extends MusicBeatState
 
 	private function releaseInput(evt:KeyboardEvent):Void // handles releases
 	{
-		@:privateAccess
-		var key = FlxKey.toStringMap.get(evt.keyCode);
+		var key:String = '';
+		var foundRelease = FlxKey.toStringMap.get(evt.keyCode);
+		if (foundRelease != null)
+			key = foundRelease;
 
 		var binds:Array<String> = [
 			FlxG.save.data.leftBind,
@@ -4186,7 +4184,8 @@ class PlayState extends MusicBeatState
 				data = i;
 		}
 
-		keys[data] = false;
+		if (data != -1)
+			keys[data] = false;
 	}
 
 	var inputSpacePressed:Bool = false;
@@ -4201,8 +4200,15 @@ class PlayState extends MusicBeatState
 		// then use FlxKey to get the key's name based off of the FlxKey dictionary
 		// this makes it work for special characters
 
-		@:privateAccess
-		var key = FlxKey.toStringMap.get(Keyboard.__convertKeyCode(evt.keyCode));
+		// arrow keys (37-40) are matched by key code below; touch-made key events must not be converted
+		var key:String = '';
+		if (evt.keyCode < 37 || evt.keyCode > 40)
+		{
+			@:privateAccess
+			var found = FlxKey.toStringMap.get(Keyboard.__convertKeyCode(evt.keyCode));
+			if (found != null)
+				key = found;
+		}
 
 		var binds:Array<String> = [
 			FlxG.save.data.leftBind,
@@ -5010,7 +5016,7 @@ class PlayState extends MusicBeatState
 
 	override function openSubState(SubState:FlxSubState)
 	{
-		#if (mobile || html5)
+		#if mobile
 		showMobileControls(false);
 		#end
 
@@ -5115,7 +5121,7 @@ class PlayState extends MusicBeatState
 
 	override function closeSubState()
 	{
-		#if (mobile || html5)
+		#if mobile
 		if (startedCountdown && !dead)
 			showMobileControls(true);
 		#end
@@ -5436,7 +5442,7 @@ class PlayState extends MusicBeatState
 			mechAnim.alpha = mechInstructions.alpha;
 		}
 
-		if (hasInstruction && (controls.ACCEPT #if (mobile || html5) || FlxG.mouse.justPressed #end) && !inCutscene && !videoPlaying)
+		if (hasInstruction && (controls.ACCEPT #if mobile || FlxG.mouse.justPressed #end) && !inCutscene && !videoPlaying)
 		{
 			hasInstruction = false;
 			camGame.visible = true;
@@ -6383,7 +6389,9 @@ class PlayState extends MusicBeatState
 		{
 			cannotDie = true;
 			transitioningToState = true;
+			#if cpp
 			DiscordClient.changePresence("Chart Editor", null, null, true);
+			#end
 			FlxG.switchState(new ChartingState());
 			Application.current.window.onFocusOut.remove(onWindowFocusOut);
 			FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, handleInput);
@@ -7425,7 +7433,7 @@ class PlayState extends MusicBeatState
 			});
 		}
 
-		#if (mobile || html5)
+		#if mobile
 		if (mobileHeartPad != null)
 		{
 			var showPad:Bool = utmode && mobileHitbox != null && mobileHitbox.visible;
@@ -7842,7 +7850,7 @@ class PlayState extends MusicBeatState
 
 	function endSong():Void
 	{
-		#if (mobile || html5)
+		#if mobile
 		showMobileControls(false);
 		#end
 
@@ -7983,7 +7991,9 @@ class PlayState extends MusicBeatState
 				{
 					if (SONG.song.toLowerCase().contains('gose'))
 					{
-						openfl.system.System.exit(0);
+						#if sys
+						Sys.exit(0);
+						#end
 					}
 					else
 					{
@@ -10279,6 +10289,7 @@ class PlayState extends MusicBeatState
 
 			songLength = FlxG.sound.music.length;
 
+			#if cpp
 			// Updating Discord Rich Presence (with Time Left)
 			var disSong:String = SONG.song;
 			if (HelperFunctions.shouldBeHidden(SONG.song.toLowerCase()))
@@ -10298,6 +10309,7 @@ class PlayState extends MusicBeatState
 				+ misses, iconRPC, true,
 				songLength
 				- Conductor.songPosition);
+			#end
 		}
 	}
 
