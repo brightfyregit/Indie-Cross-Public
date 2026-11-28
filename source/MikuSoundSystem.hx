@@ -43,11 +43,12 @@ class MikuSoundSystem
 		{
 			if (wantedKey != key || !Assets.exists(key))
 				return;
-			Assets.loadMusic(key, cache).onComplete(function(loaded:Sound)
+			// one song in memory at a time (the previous preview is freed)
+			WebAssets.sounds([key], function()
 			{
-				if (wantedKey != key)
+				if (wantedKey != key || !Assets.cache.hasSound(key))
 					return;
-				sound = loaded;
+				sound = Assets.getMusic(key);
 				if (playWhenLoaded)
 					play();
 			});
