@@ -79,6 +79,22 @@ jobs:
           haxelib set flixel 4.11.0 --always
           haxelib list
 
+      - name: Stream song music instead of decoding it (iPhone memory)
+        run: |
+          # Lime decodes every sound into raw audio in memory (~85 MB per 4-minute track),
+          # which makes iPhone Safari reload the page. Songs and cutscene sound are streamed
+          # with HTML5 audio instead; short sound effects stay as they are.
+          F=$(find ~/haxelib/lime -path '*src/lime/media/AudioBuffer.hx' | head -1)
+          echo "patching $F"
+          perl -0pi -e 's/new Howl\s*\(\s*\{\s*src:\s*\[path\],\s*preload:\s*false\s*\}\s*\)/new Howl({src: [path], preload: false, html5: (path.indexOf("\/songs\/") != -1 || path.indexOf("videoframes\/") != -1)})/' "$F"
+          if grep -q 'html5: (path.indexOf' "$F"; then
+            echo "::notice::Lime patched: songs are streamed"
+          else
+            grep -n "new Howl" "$F"
+            echo "::error::Could not patch Lime AudioBuffer (streaming songs)"
+            exit 1
+          fi
+
       - name: Add empty GameJolt keys
         run: |
           if [ ! -f source/GJKeys.hx ]; then
