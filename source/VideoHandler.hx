@@ -261,6 +261,7 @@ class VideoHandler
 	public var allowSkip:Bool = false;
 
 	var overlay:Bitmap;
+	var skipButton:openfl.display.Sprite;
 	var completed:Bool = false;
 	var listening:Bool = false;
 
@@ -311,6 +312,54 @@ class VideoHandler
 
 		bitmap.play();
 		onVLCVideoReady();
+		// cutscenes only: not the looping / mid-song background videos
+		if (!midSong && !repeat)
+			addSkipButton();
+	}
+
+	/** A SKIP button in the top-right corner: skips every cutscene, even ones the game marks unskippable. */
+	function addSkipButton()
+	{
+		var h:Float = Math.max(48, FlxG.stage.stageHeight * 0.09);
+
+		var label = new openfl.text.TextField();
+		label.defaultTextFormat = new openfl.text.TextFormat(null, Std.int(h * 0.45), 0xFFFFFF, true);
+		label.text = 'SKIP >>';
+		label.autoSize = openfl.text.TextFieldAutoSize.LEFT;
+		label.selectable = false;
+		label.mouseEnabled = false;
+
+		var w:Float = label.width + h * 0.8;
+		skipButton = new openfl.display.Sprite();
+		skipButton.graphics.beginFill(0x000000, 0.55);
+		skipButton.graphics.lineStyle(2, 0xFFFFFF, 0.8);
+		skipButton.graphics.drawRoundRect(0, 0, w, h, h * 0.4, h * 0.4);
+		skipButton.graphics.endFill();
+		label.x = (w - label.width) / 2;
+		label.y = (h - label.height) / 2;
+		skipButton.addChild(label);
+		skipButton.buttonMode = true;
+		skipButton.x = FlxG.stage.stageWidth - w - h * 0.3;
+		skipButton.y = h * 0.3;
+		skipButton.addEventListener(openfl.events.MouseEvent.MOUSE_DOWN, function(e:openfl.events.MouseEvent)
+		{
+			e.stopPropagation();
+			trace('VIDEO skip button');
+			if (!completed)
+				onVLCComplete();
+		});
+		FlxG.stage.addChild(skipButton);
+		FlxG.signals.preStateSwitch.addOnce(removeSkipButton);
+	}
+
+	function removeSkipButton()
+	{
+		if (skipButton != null)
+		{
+			if (skipButton.parent != null)
+				skipButton.parent.removeChild(skipButton);
+			skipButton = null;
+		}
 	}
 
 	function fitOverlay()
@@ -416,6 +465,7 @@ class VideoHandler
 
 	function stopListening()
 	{
+		removeSkipButton();
 		if (listening)
 		{
 			FlxG.stage.removeEventListener(Event.ENTER_FRAME, update);
