@@ -8275,10 +8275,14 @@ class PlayState extends MusicBeatState
 
 	var loggedBrokenStrum:Bool = false;
 
-	@:privateAccess
 	function animNames(spr:FlxSprite):String
 	{
-		return [for (name in spr.animation._animations.keys()) name].join(',');
+		var names:Array<String> = [];
+		var all = @:privateAccess spr.animation._animations;
+		if (all != null)
+			for (name in all.keys())
+				names.push(name);
+		return names.join(',');
 	}
 
 	private function keyShit():Void // I've invested in emma stocks
