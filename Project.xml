@@ -31,6 +31,9 @@
 	<library name="cup"   preload="true" />
 	<library name="customSkins"   preload="true" />
 	<library name="achievements"   preload="true" />
+	<!-- phones: these two are not embedded, so they must be loaded at start like the others -->
+	<library name="notes"   preload="true" if="mobile" />
+	<library name="hiddenContent"   preload="true" if="mobile" />
 	
 	<assets path="assets/preload" rename="assets"/>
 	<assets path="assets/songs"  library="songs"/>
