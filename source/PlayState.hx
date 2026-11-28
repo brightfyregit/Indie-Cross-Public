@@ -8409,7 +8409,7 @@ class PlayState extends MusicBeatState
 			});
 		}
 
-		if (KeyBinds.gamepad)
+		if (KeyBinds.gamepad && !FlxG.keys.justPressed.ANY)
 		{
 			// PRESSES, check for note hits
 			if (pressArray.contains(true) && generatedMusic)
