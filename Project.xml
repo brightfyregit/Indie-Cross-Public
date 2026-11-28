@@ -1,126 +1,111 @@
-<?xml version="1.0" encoding="utf-8"?>
-<project>
-	<!-- _________________________ Application Settings _________________________ -->
+name: Build Web (iPhone browser)
 
-	<app title="Indie Cross" file="Indie Cross" packageName="com.brightfyregit.indiecross" package="com.brightfyregit.indiecross" main="Main" version="1.5.0" company="Team 375" />
-	
-	<app preloader="flixel.system.FlxPreloader" />
-	<set name="SWF_VERSION" value="11.8" />
+on:
+  push:
+    branches: [ web ]
+  workflow_dispatch:
 
-	<!-- ____________________________ Window Settings ___________________________ -->
+permissions:
+  contents: write
 
-	<!--These window settings apply to all targets-->
-	<window width="1280" height="720" fps="" background="#000000" hardware="true" vsync="false" />
-	<window if="desktop" orientation="landscape" fullscreen="false" resizable="true" vsync="false"/>
+jobs:
+  buildWeb:
+    name: Build HTML5 and publish to GitHub Pages
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-	<!--Mobile-specific-->
-	<window if="mobile" orientation="landscape" fullscreen="true" width="1280" height="720" resizable="false" />
+      - name: Make room
+        run: |
+          rm -rf assets/old
+          df -h .
 
-	<!--Web (iPhone browser): fill the page, the game scales itself to fit-->
-	<window if="html5" width="0" height="0" resizable="true" />
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
-	<!-- _____________________________ Path Settings ____________________________ -->
+      - name: Cutscenes as pictures for the web
+        run: |
+          # pictures + sound are streamed while a cutscene plays (see VideoHandler.hx);
+          # only the small info file is part of the game's preloaded data
+          set +e
+          FPS=12
+          WIDTH=480
+          mkdir -p assets/preload/videoinfo webframes
+          find assets/videos -name '*.mp4' -print0 | sort -z | while IFS= read -r -d '' f; do
+            name="${f#assets/videos/}"
+            name="${name%.mp4}"
+            out="webframes/$name"
+            mkdir -p "$out" "$(dirname "assets/preload/videoinfo/$name")"
+            ffmpeg -nostdin -loglevel error -i "$f" -vf "fps=$FPS,scale=$WIDTH:-2" -q:v 6 "$out/f%04d.jpg"
+            frames=$(ls "$out" | grep -c '\.jpg$')
+            size=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f")
+            w="${size%x*}"; h="${size#*x}"
+            psize=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$out/f0001.jpg")
+            pw="${psize%x*}"; ph="${psize#*x}"
+            audio=0
+            if [ -n "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$f")" ]; then
+              ffmpeg -nostdin -loglevel error -i "$f" -vn -c:a libmp3lame -q:a 5 "$out/audio.mp3" && audio=1
+            fi
+            echo "$FPS $frames $w $h $audio $pw $ph" > "assets/preload/videoinfo/$name.txt"
+            echo "$name: $frames pictures ${pw}x${ph}, sound=$audio"
+          done
+          echo "::notice::Web cutscenes: $(find webframes -type f | wc -l) files, $(du -sh webframes | cut -f1)"
 
-	<set name="BUILD_DIR" value="export/debug" if="debug" />
-	<set name="BUILD_DIR" value="export/release" unless="debug" />
-	<set name="BUILD_DIR" value="export/32bit" if="32bit" />
+      - name: Convert sounds to mp3 (iPhone Safari)
+        run: |
+          find assets -name '*.ogg' -print0 | xargs -0 -P 4 -I{} sh -c 'ffmpeg -nostdin -loglevel error -y -i "$1" -c:a libmp3lame -q:a 4 "${1%.ogg}.mp3" && rm "$1"' _ {}
+          left=$(find assets -name '*.ogg' | wc -l)
+          echo "::notice::Sounds converted to mp3, $left ogg files left, songs now $(du -sh assets/songs | cut -f1)"
 
-	<source path="source" />
-	
-	<library name="songs"    preload="true" unless="html5" />
-	<!-- web: songs are downloaded when played, not when the page opens -->
-	<library name="songs"    preload="false" if="html5" />
-	<library name="shared"   preload="true" />
-	<library name="bendy"   preload="true" />
-	<library name="sans"   preload="true" />
-	<library name="cup"   preload="true" />
-	<library name="customSkins"   preload="true" />
-	<library name="achievements"   preload="true" />
-	<!-- phones: these two are not embedded, so they must be loaded at start like the others -->
-	<library name="notes"   preload="true" if="mobile" />
-	<library name="hiddenContent"   preload="true" if="mobile" />
-	<library name="notes"   preload="true" if="html5" />
-	<library name="hiddenContent"   preload="false" if="html5" />
-	
-	<assets path="assets/preload" rename="assets"/>
-	<assets path="assets/songs"  library="songs"/>
-	<assets path="assets/hiddenContent" embed="true" library="hiddenContent" if="windows"/>
-	<assets path="assets/hiddenContent" embed="false" library="hiddenContent" if="linux"/> <!-- linux hates embedding :/ -->
-	<assets path="assets/hiddenContent" embed="false" library="hiddenContent" if="mobile"/>
-	<assets path="assets/hiddenContent" embed="false" library="hiddenContent" if="html5"/>
-	<assets path="assets/shared"  library="shared"/>
-	<assets path="assets/bendy"  library="bendy"/>
-	<assets path="assets/sans"  library="sans"/>
-	<assets path="assets/cup"  library="cup"/>
-	<assets path="assets/achievements"  library="achievements"/>
-	<assets path="assets/notes" embed="true" library="notes" if="windows"/>
-	<assets path="assets/notes" embed="false" library="notes" if="linux"/>
-	<assets path="assets/notes" embed="false" library="notes" if="mobile"/>
-	<assets path="assets/notes" embed="false" library="notes" if="html5"/>
-	<assets path="assets/videos" if="desktop"/>
-	<!-- phones: every cutscene as pictures + sound, made from assets/videos by the Android build -->
-	<assets path="assets/videoframes" if="mobile"/>
-	<!-- touch controls (Kade Engine Android port) -->
-	<assets path="assets/android" if="mobile"/>
-	<assets path="assets/android" if="html5"/>
-	<assets path="assets/fonts" embed='true' if="windows"/>
-	<assets path="assets/fonts" embed='false' if="linux"/>
-	<assets path="assets/fonts" embed='false' if="mobile"/>
-	<assets path="assets/fonts" embed='true' if="html5"/>
+      - name: Setup Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.2.5
 
-	<!-- epic wacky shit -->
-	<assets path="assets/compileData/plugins/plugins/" rename='plugins/' if="windows"/>
-	<assets path="assets/compileData/plugins/plugins (but for mac)/" rename='plugins/' if="macos"/>
-	<assets path="assets/compileData/dlls/" rename='' if="windows"/>
-	<assets path="tools/Bink2DLL/" rename='' if="windows"/>
-	<assets path="assets/compileData/IndieCross-Crash.exe" type="template" rename='FlixelCrashHandler.exe' if="windows" />
-	<assets path='assets/compileData/crash logs go here.txt' rename='crash/crash logs go here.txt' />
-	
-	<!-- _______________________________ Libraries ______________________________ -->
+      - name: Install Haxe libraries
+        run: |
+          haxelib setup ~/haxelib
+          haxelib install lime 7.9.0 --quiet --always
+          haxelib install openfl 9.1.0 --quiet --always
+          haxelib install flixel 4.11.0 --quiet --always
+          haxelib install flixel-addons 2.11.0 --quiet --always
+          haxelib install flixel-ui 2.4.0 --quiet --always
+          haxelib install actuate --quiet --always
+          haxelib git tentools https://github.com/TentaRJ/tentools --quiet --always
+          haxelib set lime 7.9.0 --always
+          haxelib set openfl 9.1.0 --always
+          haxelib set flixel 4.11.0 --always
+          haxelib list
 
-	<haxelib name="flixel" />
-	<haxelib name="flixel-addons" />
-	<haxelib name="flixel-ui" />
-	<haxelib name="discord_rpc" if="desktop"/>
-    <haxelib name="tentools" />
-	<haxelib name="linc_luajit" if="desktop"/>
-	<haxelib name="systools" if="desktop"/>
-    <ndll name="systools" haxelib="systools" if="desktop" />
+      - name: Add empty GameJolt keys
+        run: |
+          if [ ! -f source/GJKeys.hx ]; then
+            echo 'package;' > source/GJKeys.hx
+            echo 'class GJKeys { public static var id:Int = 0; public static var key:String = ""; }' >> source/GJKeys.hx
+          fi
 
-	<!-- ______________________________ Haxedefines _____________________________ -->
-<!-- _____________________________ Haxedefines _____________________________ -->
+      - name: Compile
+        run: |
+          set +e
+          haxelib run lime build html5 -release 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          if [ $code -ne 0 ]; then
+            ERRS=$(grep -n -E "error|Error|characters|Type not found|Unknown identifier" build.log | grep -v -i "warning" | head -15 | cut -c1-250 | tr '\n' '|')
+            echo "::error::ERRORS ${ERRS}"
+          fi
+          exit $code
 
-<!--Disable the Flixel core focus lost screen-->
-<haxedef name="FLX_NO_FOCUS_LOST_SCREEN" />
-	<!--Disable the Flixel core focus lost screen-->
-	<haxedef name="FLX_NO_FOCUS_LOST_SCREEN" />
+      - name: Add the cutscene pictures next to the page
+        run: |
+          BIN=export/release/html5/bin
+          mv webframes "$BIN/videoframes"
+          echo "::notice::Web build size: $(du -sh $BIN | cut -f1), $(find $BIN -type f | wc -l) files"
 
-	<!--Disable the Flixel core debugger. Automatically gets set whenever you compile in release mode!-->
-	<haxedef name="FLX_NO_DEBUG" unless="debug" />
-
-	<!--Makes crash messages show up in release build, essential for the crash message (lol)-->
-	<haxedef name="HXCPP_CHECK_POINTER" if="release" />
-	<haxedef name="HXCPP_STACK_LINE" if="release" />
-
-	<!--Enable this for Nape release builds for a serious peformance improvement-->
-	<haxedef name="NAPE_RELEASE_BUILD" unless="debug" />
-
-	<!--Android-->
-	<config:android permission="android.permission.ACCESS_NETWORK_STATE" />
-	<config:android permission="android.permission.INTERNET" />
-	<android target-sdk-version="29" if="android" />
-
-	<!-- _________________________________ Custom _______________________________ -->
-
-	<!--Place custom nodes like icons here (higher priority to override the HaxeFlixel icon)-->
-	
-	<icon path="assets/compileData/icon8.png" size='8'/>
-	<icon path="assets/compileData/icon16.png" size='16'/>
-	<icon path="assets/compileData/icon32.png" size='32'/>
-	<icon path="assets/compileData/icon64.png" size='64'/>
-	<icon path="assets/compileData/icon128.png" size='128'/>
-	<icon path="assets/compileData/icon256.png" size='256'/>
-	<icon path="assets/compileData/icon512.png" size='512'/>
-	<icon path="assets/compileData/iconOG.png" />
-	
-</project>
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: export/release/html5/bin
+          force_orphan: true
