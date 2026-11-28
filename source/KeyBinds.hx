@@ -30,6 +30,10 @@ class KeyBinds
 
 	public static function keyCheck():Void
 	{
+		// the reset key had no default: a fresh save crashed the web build
+		if (FlxG.save.data.killBind == null)
+			FlxG.save.data.killBind = "R";
+
 		if (FlxG.save.data.upBind == null)
 		{
 			FlxG.save.data.upBind = "W";

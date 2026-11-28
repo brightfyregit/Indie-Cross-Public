@@ -140,14 +140,15 @@ class TitleState extends MusicBeatState
 			if (FlxG.sound.music != null)
 				FlxG.sound.music.stop();
 
-			skipText = new FlxText(0, FlxG.height - 26, 0, "Press Enter to skip", 18);
+			skipText = new FlxText(0, FlxG.height - 26, 0, #if (mobile || html5) "Tap to skip" #else "Press Enter to skip" #end, 18);
 			skipText.alpha = 0;
 			skipText.setFormat(HelperFunctions.returnMenuFont(skipText), 18, FlxColor.WHITE, RIGHT);
 			skipText.scrollFactor.set();
 			skipText.screenCenter(X);
 
 			var video:VideoHandler = new VideoHandler();
-			video.allowSkip = FlxG.save.data.watchedTitleVid;
+			var firstWatch:Bool = FlxG.save.data.watchedTitleVid != true;
+			video.allowSkip = true; // the intro can always be skipped (tap / ENTER)
 			video.finishCallback = function()
 			{
 				videoDone = true;
@@ -160,16 +161,14 @@ class TitleState extends MusicBeatState
 			FlxG.save.data.watchedTitleVid = true;
 			video.playMP4(Paths.video('intro'), false, vidSpr, false, true, false);
 
-			if (video.allowSkip)
-			{
-				add(skipText);
-				FlxTween.tween(skipText, {alpha: 1}, 1, {ease: FlxEase.quadIn});
-				FlxTween.tween(skipText, {alpha: 0}, 1, {ease: FlxEase.quadIn, startDelay: 4});
-			}
-			else
-			{
+			add(skipText);
+			FlxTween.tween(skipText, {alpha: 1}, 1, {ease: FlxEase.quadIn});
+			FlxTween.tween(skipText, {alpha: 0}, 1, {ease: FlxEase.quadIn, startDelay: 4});
+
+			#if !(mobile || html5) // the key-binding menu needs a keyboard
+			if (firstWatch)
 				MainMenuState.showKeybindsMenu = true;
-			}
+			#end
 		}
 
 		if (initialized)
