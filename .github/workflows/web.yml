@@ -53,6 +53,40 @@ jobs:
           done
           echo "::notice::Web cutscenes: $(find webframes -type f | wc -l) files, $(du -sh webframes | cut -f1)"
 
+      - name: Shrink giant images to half size (iPhone memory)
+        run: |
+          # images over 4096 px use up to 268 MB each in memory; the game draws them back at
+          # full size (patched source/flixel/graphics FlxGraphic + FlxFrame, see WebImages.hx)
+          pip install --quiet pillow
+          python3 - <<'PY'
+          import os
+          from PIL import Image
+          Image.MAX_IMAGE_PIXELS = None
+          listed = []
+          saved = 0
+          for root, _, files in os.walk('assets'):
+              for f in files:
+                  if not f.lower().endswith('.png'):
+                      continue
+                  path = os.path.join(root, f)
+                  with Image.open(path) as im:
+                      w, h = im.size
+                      if max(w, h) <= 4096:
+                          continue
+                      small = im.convert('RGBA').resize(((w + 1) // 2, (h + 1) // 2), Image.LANCZOS)
+                  small.save(path, optimize=True)
+                  saved += w * h * 4 - small.size[0] * small.size[1] * 4
+                  # asset id used by the game: assets/preload/x -> assets/x (preload is renamed)
+                  rel = path.replace(os.sep, '/')
+                  if rel.startswith('assets/preload/'):
+                      rel = 'assets/' + rel[len('assets/preload/'):]
+                  listed.append(rel)
+          os.makedirs('assets/preload/data', exist_ok=True)
+          with open('assets/preload/data/web-half-size.txt', 'w') as out:
+              out.write('\n'.join(sorted(listed)) + '\n')
+          print('::notice::Half-size images: %d, about %.1f GB less memory' % (len(listed), saved / 1e9))
+          PY
+
       - name: Convert sounds to mp3 (iPhone Safari)
         run: |
           find assets -name '*.ogg' -print0 | xargs -0 -P 4 -I{} sh -c 'ffmpeg -nostdin -loglevel error -y -i "$1" -c:a libmp3lame -q:a 4 "${1%.ogg}.mp3" && rm "$1"' _ {}

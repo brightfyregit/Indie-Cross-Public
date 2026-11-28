@@ -156,6 +156,10 @@ class Paths
 		if (needsPixelAccess)
 			return imagePath;
 
+		#if html5
+		return imagePath; // web: keep the file name (half-size images are found by name)
+		#end
+
 		var daBitmap = GPUFunctions.bitmapToGPU(imagePath);
 		return daBitmap;
 	}
