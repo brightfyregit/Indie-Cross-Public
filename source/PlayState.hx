@@ -576,6 +576,24 @@ class PlayState extends MusicBeatState
 			mobileHitbox.visible = show;
 		if (mobilePauseButton != null)
 			mobilePauseButton.visible = show;
+		// register the 4 note lanes so touches become real arrow-key presses (before the icons so icons win on overlap)
+		if (mobileHitbox != null)
+		{
+			if (show)
+			{
+				TouchKeys.register(mobileHitbox.buttonLeft, TouchKeys.KEY_LEFT);
+				TouchKeys.register(mobileHitbox.buttonDown, TouchKeys.KEY_DOWN);
+				TouchKeys.register(mobileHitbox.buttonUp, TouchKeys.KEY_UP);
+				TouchKeys.register(mobileHitbox.buttonRight, TouchKeys.KEY_RIGHT);
+			}
+			else
+			{
+				TouchKeys.unregister(mobileHitbox.buttonLeft);
+				TouchKeys.unregister(mobileHitbox.buttonDown);
+				TouchKeys.unregister(mobileHitbox.buttonUp);
+				TouchKeys.unregister(mobileHitbox.buttonRight);
+			}
+		}
 		// the icons only work while the touch controls are up (not under the pause menu);
 		// registered after the lanes so a touch on an icon presses the icon, not the lane under it
 		if (mobileAttackIcon)
@@ -6379,7 +6397,9 @@ class PlayState extends MusicBeatState
 		{
 			cannotDie = true;
 			transitioningToState = true;
+			#if cpp
 			DiscordClient.changePresence("Chart Editor", null, null, true);
+			#end
 			FlxG.switchState(new ChartingState());
 			Application.current.window.onFocusOut.remove(onWindowFocusOut);
 			FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, handleInput);
@@ -7979,7 +7999,9 @@ class PlayState extends MusicBeatState
 				{
 					if (SONG.song.toLowerCase().contains('gose'))
 					{
+						#if sys
 						Sys.exit(0);
+						#end
 					}
 					else
 					{
@@ -10275,6 +10297,7 @@ class PlayState extends MusicBeatState
 
 			songLength = FlxG.sound.music.length;
 
+			#if cpp
 			// Updating Discord Rich Presence (with Time Left)
 			var disSong:String = SONG.song;
 			if (HelperFunctions.shouldBeHidden(SONG.song.toLowerCase()))
@@ -10294,6 +10317,7 @@ class PlayState extends MusicBeatState
 				+ misses, iconRPC, true,
 				songLength
 				- Conductor.songPosition);
+			#end
 		}
 	}
 
