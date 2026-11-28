@@ -40,6 +40,11 @@ class TouchKeys
 	static var heldCount:Map<String, Int> = new Map();
 	static var started:Bool = false;
 	static var mouseBlocked:Bool = false;
+
+	/** true once a real touch event arrived (then touches are used, not the emulated mouse) */
+	static var sawTouch:Bool = false;
+	/** id used for the mouse fallback "finger" */
+	static inline var MOUSE_ID:Int = -12345;
 	static var pendingUps:Array<Array<Int>> = [];
 
 	/** Starts listening to the touch screen. Safe to call more than once. */
@@ -57,6 +62,7 @@ class TouchKeys
 		stage.addEventListener(TouchEvent.TOUCH_END, onTouchEnd, false, 100);
 		stage.addEventListener(MouseEvent.MOUSE_DOWN, onMouseDown, false, 100);
 		stage.addEventListener(MouseEvent.MOUSE_UP, onMouseUp, false, 100);
+		stage.addEventListener(MouseEvent.MOUSE_MOVE, onMouseMove, false, 100);
 		stage.addEventListener(KeyboardEvent.KEY_UP, onBackKey, false, 100);
 
 		FlxG.signals.preStateSwitch.add(releaseAll);
@@ -142,6 +148,15 @@ class TouchKeys
 
 	static function onTouchBegin(e:TouchEvent):Void
 	{
+		sawTouch = true;
+		// if the mouse fallback pressed something for this same finger, let go of it
+		var fallback = touchZones.get(MOUSE_ID);
+		if (fallback != null)
+		{
+			touchZones.remove(MOUSE_ID);
+			release(fallback);
+		}
+
 		var zone = zoneAt(e.stageX, e.stageY);
 		var old = touchZones.get(e.touchPointID);
 		if (old != null)
@@ -180,15 +195,50 @@ class TouchKeys
 
 	static function onMouseDown(e:MouseEvent):Void
 	{
-		if (zoneAt(e.stageX, e.stageY) != null)
+		var zone = zoneAt(e.stageX, e.stageY);
+		if (zone != null)
 		{
 			mouseBlocked = true;
 			e.stopImmediatePropagation();
+
+			// fallback for browsers that only send mouse events for taps (one finger at a time)
+			if (!sawTouch)
+			{
+				var old = touchZones.get(MOUSE_ID);
+				if (old != null)
+					release(old);
+				touchZones.set(MOUSE_ID, zone);
+				press(zone);
+			}
 		}
+	}
+
+	static function onMouseMove(e:MouseEvent):Void
+	{
+		if (sawTouch || !touchZones.exists(MOUSE_ID))
+			return;
+
+		var old = touchZones.get(MOUSE_ID);
+		var zone = zoneAt(e.stageX, e.stageY);
+		if (zone == old)
+			return;
+		if (old != null)
+			release(old);
+		touchZones.set(MOUSE_ID, zone);
+		if (zone != null)
+			press(zone);
 	}
 
 	static function onMouseUp(e:MouseEvent):Void
 	{
+		if (touchZones.exists(MOUSE_ID))
+		{
+			var zone = touchZones.get(MOUSE_ID);
+			touchZones.remove(MOUSE_ID);
+			if (zone != null)
+				release(zone);
+		}
+
 		if (mouseBlocked)
 		{
 			mouseBlocked = false;
