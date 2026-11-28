@@ -59,15 +59,23 @@ class TouchKeys
 		stage.addEventListener(KeyboardEvent.KEY_UP, onBackKey, false, 100);
 
 		FlxG.signals.preStateSwitch.add(releaseAll);
+		FlxG.signals.postStateSwitch.add(forgetDestroyed);
 		FlxG.signals.preUpdate.add(sendPendingUps);
 	}
 
-	/** Makes `sprite` press `keyCode` while a finger is on it. */
-	public static function register(sprite:FlxSprite, keyCode:Int, location:Int = 0):Void
+	/**
+	 * Makes `sprite` press `keyCode` while a finger is on it.
+	 * `chooseLocation` (optional) picks the key side (left/right SHIFT) at the moment of the touch.
+	 * `margin` makes the touch area bigger than the sprite (for small icons).
+	 */
+	public static function register(sprite:FlxSprite, keyCode:Int, location:Int = 0, ?chooseLocation:Void->Int, margin:Float = 0):Void
 	{
 		init();
 		unregister(sprite);
-		zones.push(new TouchZone(sprite, keyCode, location));
+		var zone = new TouchZone(sprite, keyCode, location);
+		zone.chooseLocation = chooseLocation;
+		zone.margin = margin;
+		zones.push(zone);
 	}
 
 	public static function unregister(sprite:FlxSprite):Void
@@ -86,6 +94,18 @@ class TouchKeys
 				release(zone);
 			}
 			zones.splice(i, 1);
+		}
+	}
+
+	/** Drops buttons whose sprite was destroyed with the previous screen. */
+	static function forgetDestroyed():Void
+	{
+		var i = zones.length;
+		while (i-- > 0)
+		{
+			var sprite = zones[i].sprite;
+			if (sprite == null || sprite.animation == null) // destroyed (not just hidden)
+				zones.splice(i, 1);
 		}
 	}
 
@@ -184,6 +204,8 @@ class TouchKeys
 
 	static function press(zone:TouchZone):Void
 	{
+		if (zone.chooseLocation != null)
+			zone.location = zone.chooseLocation();
 		var id = zone.id();
 		var count = heldCount.exists(id) ? heldCount.get(id) : 0;
 		heldCount.set(id, count + 1);
@@ -237,6 +259,8 @@ private class TouchZone
 	public var sprite:FlxSprite;
 	public var keyCode:Int;
 	public var location:Int;
+	public var chooseLocation:Void->Int;
+	public var margin:Float = 0;
 
 	public function new(sprite:FlxSprite, keyCode:Int, location:Int)
 	{
@@ -250,18 +274,19 @@ private class TouchZone
 
 	public function contains(gameX:Float, gameY:Float):Bool
 	{
-		if (sprite == null || !sprite.exists || !sprite.alive || !sprite.visible)
+		// hidden or faded-out sprites (like a mechanic icon that is not in use) are not buttons
+		if (sprite == null || !sprite.exists || !sprite.alive || !sprite.visible || sprite.alpha < 0.01)
 			return false;
 
 		var cam:FlxCamera = (sprite.cameras != null && sprite.cameras.length > 0) ? sprite.cameras[0] : FlxG.camera;
 		if (cam == null || !cam.visible || !cam.exists)
 			return false;
 
-		// game pixels -> this camera's screen pixels (controls cameras are not zoomed or scrolled)
-		var x = (gameX - cam.x) / cam.zoom;
-		var y = (gameY - cam.y) / cam.zoom;
-		var left = sprite.x - cam.scroll.x * sprite.scrollFactor.x;
-		var top = sprite.y - cam.scroll.y * sprite.scrollFactor.y;
-		return x >= left && x < left + sprite.width && y >= top && y < top + sprite.height;
+		// game pixels -> this camera's own pixels (Flixel zooms a camera around its centre)
+		var x = (gameX - cam.x - cam.width / 2) / cam.zoom + cam.width / 2;
+		var y = (gameY - cam.y - cam.height / 2) / cam.zoom + cam.height / 2;
+		var left = sprite.x - cam.scroll.x * sprite.scrollFactor.x - margin;
+		var top = sprite.y - cam.scroll.y * sprite.scrollFactor.y - margin;
+		return x >= left && x < left + sprite.width + margin * 2 && y >= top && y < top + sprite.height + margin * 2;
 	}
 }
