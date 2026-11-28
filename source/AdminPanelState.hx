@@ -26,6 +26,9 @@ typedef AdminSong =
  */
 class AdminPanelState extends MusicBeatState
 {
+	/** True while a song started from this panel is running: leaving it comes back here. */
+	public static var playingFromPanel:Bool = false;
+
 	/** When on, the player cannot die in songs (read by PlayState). */
 	public static var godMode:Bool = false;
 
@@ -317,6 +320,7 @@ class AdminPanelState extends MusicBeatState
 		PlayState.playCutscene = false;
 		PlayState.storyIndex = 0;
 
+		playingFromPanel = true;
 		LoadingState.target = new PlayState();
 		LoadingState.stopMusic = true;
 		Main.switchState(new LoadingState());

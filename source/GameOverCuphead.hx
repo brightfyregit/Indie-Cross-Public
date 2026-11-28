@@ -241,10 +241,12 @@ class GameOverCuphead extends MusicBeatSubstate
 	{
 		super.update(elapsed);
 
+		#if cpp // changes the music pitch through the native sound engine (not available on the web)
 		@:privateAccess
 		{
 			AL.sourcef(deadMusic._channel.__source.__backend.handle, AL.PITCH, songSpeed);
 		}
+		#end
 
 		if (!isEnding)
 		{

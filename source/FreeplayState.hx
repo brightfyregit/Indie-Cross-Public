@@ -104,9 +104,21 @@ class FreeplayState extends MusicBeatState
 
 	var alert:FlxSprite;
 
+	/** set when this screen is skipped (see create) */
+	var leaving:Bool = false;
+
 	override function create()
 	{
 		super.create();
+
+		// a song started from the admin panel goes back to the panel, not to Freeplay
+		if (AdminPanelState.playingFromPanel)
+		{
+			AdminPanelState.playingFromPanel = false;
+			leaving = true;
+			FlxG.switchState(new AdminPanelState());
+			return;
+		}
 
 		#if (mobile || html5)
 		addVirtualPad(LEFT_FULL, A_B_C);
@@ -211,6 +223,14 @@ class FreeplayState extends MusicBeatState
 		}
 
 		trace(songs);
+
+		// nothing unlocked in this category: go back instead of crashing on an empty list
+		if (songs.length == 0)
+		{
+			leaving = true;
+			FlxG.switchState(new FreeplaySelect());
+			return;
+		}
 
 		music = new MikuSoundSystem();
 		music.changeVolume(FlxG.sound.volume);
@@ -448,6 +468,9 @@ class FreeplayState extends MusicBeatState
 
 	override function update(elapsed:Float)
 	{
+		if (leaving)
+			return;
+
 		super.update(elapsed);
 
 		setChrome(chromVal);
