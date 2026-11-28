@@ -55,6 +55,10 @@ class FlxHitbox extends FlxSpriteGroup
 	/** Space kept free at the right end of the mechanics row (for the pause button). */
 	public static inline var PAUSE_SPACE:Int = 120;
 
+	/** Note lanes are invisible until touched, then show their colour like this. */
+	public static inline var LANE_IDLE_ALPHA:Float = 0.00001;
+	public static inline var LANE_PRESSED_ALPHA:Float = 0.35;
+
 	/**
 	 * Create the zone.
 	 */
@@ -93,10 +97,11 @@ class FlxHitbox extends FlxSpriteGroup
 		var laneH:Int = FlxG.height - mechanicsHeight;
 		var laneW:Int = Std.int(FlxG.width / 4);
 
-		add(buttonLeft = createHint(0, laneY, laneW, laneH, 0xFF00FF, TouchKeys.KEY_LEFT));
+		// lanes in the note colours (purple, cyan, green, red), shown while touched
+		add(buttonLeft = createHint(0, laneY, laneW, laneH, 0xC24B99, TouchKeys.KEY_LEFT));
 		add(buttonDown = createHint(FlxG.width / 4, laneY, laneW, laneH, 0x00FFFF, TouchKeys.KEY_DOWN));
-		add(buttonUp = createHint(FlxG.width / 2, laneY, laneW, laneH, 0x00FF00, TouchKeys.KEY_UP));
-		add(buttonRight = createHint((FlxG.width / 2) + (FlxG.width / 4), laneY, laneW, laneH, 0xFF0000, TouchKeys.KEY_RIGHT));
+		add(buttonUp = createHint(FlxG.width / 2, laneY, laneW, laneH, 0x12FA05, TouchKeys.KEY_UP));
+		add(buttonRight = createHint((FlxG.width / 2) + (FlxG.width / 4), laneY, laneW, laneH, 0xF9393F, TouchKeys.KEY_RIGHT));
 
 		var rowW:Float = (FlxG.width - PAUSE_SPACE) / Math.max(1, row.length);
 		for (i in 0...row.length)
@@ -150,16 +155,17 @@ class FlxHitbox extends FlxSpriteGroup
 		hint.solid = false;
 		hint.immovable = true;
 		hint.scrollFactor.set();
-		hint.alpha = 0.00001;
+		// invisible until a finger is on the lane, then tinted
+		var idleAlpha:Float = LANE_IDLE_ALPHA;
+		var pressedAlpha:Float = LANE_PRESSED_ALPHA;
+		hint.alpha = idleAlpha;
 		hint.onDown.callback = function()
 		{
-			if (hint.alpha != AndroidControls.getOpacity(true))
-				hint.alpha = AndroidControls.getOpacity(true);
+			hint.alpha = pressedAlpha;
 		}
 		hint.onUp.callback = function()
 		{
-			if (hint.alpha != 0.00001)
-				hint.alpha = 0.00001;
+			hint.alpha = idleAlpha;
 		}
 		hint.onOut.callback = hint.onUp.callback;
 		hint.onOver.callback = hint.onDown.callback;

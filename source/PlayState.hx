@@ -516,11 +516,13 @@ class PlayState extends MusicBeatState
 		mobileHitbox.cameras = [camMobile];
 		add(mobileHitbox);
 
-		// pause button: two white bars on a dark square, top right corner (presses ESCAPE)
+		// pause button: two white bars with a dark outline, top right corner (presses ESCAPE)
 		mobilePauseButton = new FlxSprite(FlxG.width - 105, 10);
-		mobilePauseButton.makeGraphic(95, 95, 0xAA000000, true);
-		mobilePauseButton.pixels.fillRect(new Rectangle(28, 22, 13, 51), 0xFFFFFFFF);
-		mobilePauseButton.pixels.fillRect(new Rectangle(54, 22, 13, 51), 0xFFFFFFFF);
+		mobilePauseButton.makeGraphic(95, 95, 0x00000000, true);
+		mobilePauseButton.pixels.fillRect(new Rectangle(20, 14, 23, 67), 0xFF333333);
+		mobilePauseButton.pixels.fillRect(new Rectangle(52, 14, 23, 67), 0xFF333333);
+		mobilePauseButton.pixels.fillRect(new Rectangle(24, 18, 15, 59), 0xFFFFFFFF);
+		mobilePauseButton.pixels.fillRect(new Rectangle(56, 18, 15, 59), 0xFFFFFFFF);
 		mobilePauseButton.dirty = true;
 		mobilePauseButton.scrollFactor.set();
 		mobilePauseButton.cameras = [camMobile];
