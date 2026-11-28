@@ -90,8 +90,6 @@
 	<!-- ______________________________ Haxedefines _____________________________ -->
 <!-- _____________________________ Haxedefines _____________________________ -->
 
-<haxedef name="mobile" if="html5" />
-
 <!--Disable the Flixel core focus lost screen-->
 <haxedef name="FLX_NO_FOCUS_LOST_SCREEN" />
 	<!--Disable the Flixel core focus lost screen-->
