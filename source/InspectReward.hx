@@ -1,6 +1,6 @@
 package;
 
-#if mobile
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -23,7 +23,7 @@ class InspectReward extends MusicBeatSubstate
 	{
 		super();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(NONE, B);
 		#end
 		FlxG.mouse.visible = true;

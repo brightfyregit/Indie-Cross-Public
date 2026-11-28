@@ -1,6 +1,6 @@
 package;
 
-#if mobile
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -18,7 +18,7 @@ import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import openfl.display.BitmapData;
-import sys.Http;
+import haxe.Http;
 #if desktop
 import sys.io.Process;
 #end
@@ -382,7 +382,7 @@ class CreditsMenu extends MusicBeatState
 	{
 		super.create();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(NONE, A_B);
 		#end
 

@@ -1,5 +1,24 @@
 package;
 
+#if !cpp
+import flixel.FlxG;
+import flixel.FlxState;
+
+/** Web build: no PC hardware check, never pre-load everything. */
+class SpecsDetector extends FlxState
+{
+	override public function create()
+	{
+		KadeEngineData.initSave();
+		super.create();
+
+		FlxG.save.data.cachestart = false;
+		FlxG.switchState(new Caching());
+	}
+}
+#else
+
+
 import cpp.ConstCharStar;
 import cpp.Native;
 import cpp.UInt64;
@@ -29,7 +48,7 @@ class SpecsDetector extends FlxState
 
 	function checkSpecs():Bool
 	{
-		#if mobile
+		#if (mobile || html5)
 		return false; // phones: never pre-load every picture into memory at start
 		#end
 
@@ -105,3 +124,4 @@ class SpecsDetector extends FlxState
 		#end
 	}
 }
+#end

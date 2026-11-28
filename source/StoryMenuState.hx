@@ -1,6 +1,10 @@
 package;
 
-#if mobile
+#if !cpp
+import Discord.DiscordClient; // web: the class exists but does nothing
+#end
+
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -129,7 +133,7 @@ class StoryMenuState extends MusicBeatState
 	{
 		super.create();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(LEFT_FULL, A_B_C);
 		#end
 
@@ -222,7 +226,7 @@ class StoryMenuState extends MusicBeatState
 
 		diffmechTween = FlxTween.tween(this, {}, 0);
 
-		holdshifttext = new FlxText(8, 257, 0, #if mobile "Hold 'C' to change" #else "Hold 'SHIFT' to change" #end, 24);
+		holdshifttext = new FlxText(8, 257, 0, #if (mobile || html5) "Hold 'C' to change" #else "Hold 'SHIFT' to change" #end, 24);
 		holdshifttext.setFormat(HelperFunctions.returnMenuFont(scoreText), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		holdshifttext.borderSize = 1.5;
 		holdshifttext.antialiasing = FlxG.save.data.highquality;

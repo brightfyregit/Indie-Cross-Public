@@ -18,9 +18,11 @@ import openfl.events.Event;
 import openfl.events.UncaughtErrorEvent;
 import openfl.system.System;
 import openfl.utils.Assets;
+#if sys
 import sys.FileSystem;
 import sys.io.File;
 import sys.io.Process;
+#end
 
 #if debug
 // import flixel.addons.studio.FlxStudio;
@@ -102,7 +104,7 @@ class Main extends Sprite
 		var stageWidth:Int = Lib.current.stage.stageWidth;
 		var stageHeight:Int = Lib.current.stage.stageHeight;
 
-		#if mobile
+		#if (mobile || html5)
 		// phones: keep the 1280x720 game Indie Cross is made for, scaled to fit the screen
 		zoom = 1;
 		#end
@@ -144,7 +146,7 @@ class Main extends Sprite
 		FlxG.console.registerObject("MainMenuState", MainMenuState);
 		#end
 
-		#if mobile
+		#if (mobile || html5)
 		android.TouchKeys.init();
 		#end
 
@@ -329,11 +331,18 @@ class Main extends Sprite
 				case FilePos(s, file, line, column):
 					errMsg += file + " (line " + line + ")\n";
 				default:
-					Sys.println(stackItem);
+					trace(stackItem);
 			}
 		}
 
 		errMsg += "\nUncaught Error: " + e.error + "\nReport the error here: https://discord.gg/cZydhxFYpp";
+
+		#if !sys
+		// web: nowhere to save a file, just show the error
+		trace(errMsg);
+		Application.current.window.alert(errMsg, "Error!");
+		return;
+		#else
 
 		try
 		{
@@ -356,7 +365,7 @@ class Main extends Sprite
 		crashDialoguePath += ".exe";
 		#end
 
-		if (#if mobile false && #end FileSystem.exists("./" + crashDialoguePath))
+		if (#if (mobile || html5) false && #end FileSystem.exists("./" + crashDialoguePath))
 		{
 			Sys.println("Found crash dialog: " + crashDialoguePath);
 
@@ -372,5 +381,6 @@ class Main extends Sprite
 		}
 
 		Sys.exit(1);
+		#end
 	}
 }

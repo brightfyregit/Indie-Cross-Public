@@ -1,6 +1,6 @@
 package;
 
-#if mobile
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -37,7 +37,7 @@ class AchievementsMenuState extends MusicBeatState
 	{
 		super.create();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(UP_DOWN, B);
 		#end
 

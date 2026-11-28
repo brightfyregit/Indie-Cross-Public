@@ -16,6 +16,9 @@
 	<!--Mobile-specific-->
 	<window if="mobile" orientation="landscape" fullscreen="true" width="1280" height="720" resizable="false" />
 
+	<!--Web (iPhone browser): fill the page, the game scales itself to fit-->
+	<window if="html5" width="0" height="0" resizable="true" />
+
 	<!-- _____________________________ Path Settings ____________________________ -->
 
 	<set name="BUILD_DIR" value="export/debug" if="debug" />
@@ -24,7 +27,9 @@
 
 	<source path="source" />
 	
-	<library name="songs"    preload="true" />
+	<library name="songs"    preload="true" unless="html5" />
+	<!-- web: songs are downloaded when played, not when the page opens -->
+	<library name="songs"    preload="false" if="html5" />
 	<library name="shared"   preload="true" />
 	<library name="bendy"   preload="true" />
 	<library name="sans"   preload="true" />
@@ -34,12 +39,15 @@
 	<!-- phones: these two are not embedded, so they must be loaded at start like the others -->
 	<library name="notes"   preload="true" if="mobile" />
 	<library name="hiddenContent"   preload="true" if="mobile" />
+	<library name="notes"   preload="true" if="html5" />
+	<library name="hiddenContent"   preload="false" if="html5" />
 	
 	<assets path="assets/preload" rename="assets"/>
 	<assets path="assets/songs"  library="songs"/>
 	<assets path="assets/hiddenContent" embed="true" library="hiddenContent" if="windows"/>
 	<assets path="assets/hiddenContent" embed="false" library="hiddenContent" if="linux"/> <!-- linux hates embedding :/ -->
 	<assets path="assets/hiddenContent" embed="false" library="hiddenContent" if="mobile"/>
+	<assets path="assets/hiddenContent" embed="false" library="hiddenContent" if="html5"/>
 	<assets path="assets/shared"  library="shared"/>
 	<assets path="assets/bendy"  library="bendy"/>
 	<assets path="assets/sans"  library="sans"/>
@@ -48,14 +56,17 @@
 	<assets path="assets/notes" embed="true" library="notes" if="windows"/>
 	<assets path="assets/notes" embed="false" library="notes" if="linux"/>
 	<assets path="assets/notes" embed="false" library="notes" if="mobile"/>
-	<assets path="assets/videos" unless="mobile"/>
+	<assets path="assets/notes" embed="false" library="notes" if="html5"/>
+	<assets path="assets/videos" if="desktop"/>
 	<!-- phones: every cutscene as pictures + sound, made from assets/videos by the Android build -->
 	<assets path="assets/videoframes" if="mobile"/>
 	<!-- touch controls (Kade Engine Android port) -->
 	<assets path="assets/android" if="mobile"/>
+	<assets path="assets/android" if="html5"/>
 	<assets path="assets/fonts" embed='true' if="windows"/>
 	<assets path="assets/fonts" embed='false' if="linux"/>
 	<assets path="assets/fonts" embed='false' if="mobile"/>
+	<assets path="assets/fonts" embed='true' if="html5"/>
 
 	<!-- epic wacky shit -->
 	<assets path="assets/compileData/plugins/plugins/" rename='plugins/' if="windows"/>

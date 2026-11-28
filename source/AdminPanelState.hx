@@ -6,7 +6,7 @@ import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import openfl.utils.Assets;
-#if mobile
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -123,7 +123,7 @@ class AdminPanelState extends MusicBeatState
 		switchTab(tab);
 		refreshLabels();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(NONE, B);
 		#end
 	}
@@ -282,7 +282,9 @@ class AdminPanelState extends MusicBeatState
 		for (id in Assets.list())
 		{
 			var name:String = null;
-			if (id.startsWith('assets/videoframes/') && id.endsWith('/info.txt'))
+			if (id.startsWith('assets/videoinfo/') && id.endsWith('.txt'))
+				name = id.substring('assets/videoinfo/'.length, id.length - '.txt'.length);
+			else if (id.startsWith('assets/videoframes/') && id.endsWith('/info.txt'))
 				name = id.substring('assets/videoframes/'.length, id.length - '/info.txt'.length);
 			else if (id.startsWith('assets/videos/') && id.endsWith('.mp4'))
 				name = id.substring('assets/videos/'.length, id.length - '.mp4'.length);

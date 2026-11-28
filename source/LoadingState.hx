@@ -5,7 +5,9 @@ import flixel.FlxState;
 import flixel.graphics.FlxGraphic;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
+#if sys
 import sys.thread.Thread;
+#end
 
 using StringTools;
 
@@ -79,8 +81,36 @@ class LoadingState extends MusicBeatState
 
 		FlxG.camera.fade(FlxG.camera.bgColor, 0.5, true);
 
+		#if html5
+		screen.setLoadingText("Downloading song...");
+		downloadSong(startCaching);
+		#else
+		startCaching();
+		#end
+	}
+
+	/** web: fetch the song's music (inst / voices, normal and easy) before playing it */
+	function downloadSong(done:Void->Void)
+	{
+		var song = PlayState.SONG.song;
+		var hidden = Main.hiddenSongs.contains(song.toLowerCase());
+		var lib = hidden ? "hiddenContent" : "songs";
+		WebAssets.library(lib, function()
+		{
+			var paths = hidden ? [Paths.instHidden(song), Paths.voicesHidden(song)] : [
+				Paths.inst(song),
+				Paths.voices(song),
+				Paths.instEasy(song),
+				Paths.voicesEasy(song)
+			];
+			WebAssets.sounds(paths, done);
+		});
+	}
+
+	function startCaching()
+	{
 		FlxGraphic.defaultPersist = true;
-		Thread.create(() ->
+		ThreadCompat.create(() ->
 		{
 			screen.setLoadingText("Loading sounds...");
 			for (sound in soundsToCache)

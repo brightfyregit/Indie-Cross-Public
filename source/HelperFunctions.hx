@@ -11,7 +11,9 @@ import flixel.math.FlxMath;
 import flixel.text.FlxText;
 import lime.utils.Assets;
 import openfl.display.BitmapData;
+#if sys
 import sys.thread.Thread;
+#end
 
 using StringTools;
 
@@ -396,7 +398,7 @@ class HelperFunctions
 
 	public static function instExists(song:String):Bool
 	{
-		if (AssetCheck.exists('assets/songs/' + song.toLowerCase() + '/Inst.ogg'))
+		if (AssetCheck.exists('assets/songs/' + song.toLowerCase() + '/Inst.' + Paths.SOUND_EXT))
 		{
 			return true;
 		}
@@ -408,7 +410,7 @@ class HelperFunctions
 
 	public static function vocalExists(song:String):Bool
 	{
-		if (AssetCheck.exists('assets/songs/' + song.toLowerCase() + '/Voices.ogg'))
+		if (AssetCheck.exists('assets/songs/' + song.toLowerCase() + '/Voices.' + Paths.SOUND_EXT))
 		{
 			return true;
 		}
@@ -420,7 +422,7 @@ class HelperFunctions
 
 	public static function instEasyExists(song:String):Bool
 	{
-		if (AssetCheck.exists('assets/songs/' + song.toLowerCase() + '/Inst-easy.ogg'))
+		if (AssetCheck.exists('assets/songs/' + song.toLowerCase() + '/Inst-easy.' + Paths.SOUND_EXT))
 		{
 			return true;
 		}
@@ -432,7 +434,7 @@ class HelperFunctions
 
 	public static function vocalEasyExists(song:String):Bool
 	{
-		if (AssetCheck.exists('assets/songs/' + song.toLowerCase() + '/Voices-easy.ogg'))
+		if (AssetCheck.exists('assets/songs/' + song.toLowerCase() + '/Voices-easy.' + Paths.SOUND_EXT))
 		{
 			return true;
 		}

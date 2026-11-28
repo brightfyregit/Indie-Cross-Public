@@ -1,6 +1,6 @@
 package;
 
-#if mobile
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -57,7 +57,7 @@ class GameOverCuphead extends MusicBeatSubstate
 	{
 		super();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(UP_DOWN, A);
 		#end
 

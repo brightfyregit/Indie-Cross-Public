@@ -1,0 +1,111 @@
+name: Build Web (iPhone browser)
+
+on:
+  push:
+    branches: [ web ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  buildWeb:
+    name: Build HTML5 and publish to GitHub Pages
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Make room
+        run: |
+          rm -rf assets/old
+          df -h .
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Cutscenes as pictures for the web
+        run: |
+          # pictures + sound are streamed while a cutscene plays (see VideoHandler.hx);
+          # only the small info file is part of the game's preloaded data
+          set +e
+          FPS=12
+          WIDTH=480
+          mkdir -p assets/preload/videoinfo webframes
+          find assets/videos -name '*.mp4' -print0 | sort -z | while IFS= read -r -d '' f; do
+            name="${f#assets/videos/}"
+            name="${name%.mp4}"
+            out="webframes/$name"
+            mkdir -p "$out" "$(dirname "assets/preload/videoinfo/$name")"
+            ffmpeg -nostdin -loglevel error -i "$f" -vf "fps=$FPS,scale=$WIDTH:-2" -q:v 6 "$out/f%04d.jpg"
+            frames=$(ls "$out" | grep -c '\.jpg$')
+            size=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$f")
+            w="${size%x*}"; h="${size#*x}"
+            psize=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$out/f0001.jpg")
+            pw="${psize%x*}"; ph="${psize#*x}"
+            audio=0
+            if [ -n "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$f")" ]; then
+              ffmpeg -nostdin -loglevel error -i "$f" -vn -c:a libmp3lame -q:a 5 "$out/audio.mp3" && audio=1
+            fi
+            echo "$FPS $frames $w $h $audio $pw $ph" > "assets/preload/videoinfo/$name.txt"
+            echo "$name: $frames pictures ${pw}x${ph}, sound=$audio"
+          done
+          echo "::notice::Web cutscenes: $(find webframes -type f | wc -l) files, $(du -sh webframes | cut -f1)"
+
+      - name: Convert sounds to mp3 (iPhone Safari)
+        run: |
+          find assets -name '*.ogg' -print0 | xargs -0 -P 4 -I{} sh -c 'ffmpeg -nostdin -loglevel error -y -i "$1" -c:a libmp3lame -q:a 4 "${1%.ogg}.mp3" && rm "$1"' _ {}
+          left=$(find assets -name '*.ogg' | wc -l)
+          echo "::notice::Sounds converted to mp3, $left ogg files left, songs now $(du -sh assets/songs | cut -f1)"
+
+      - name: Setup Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.2.5
+
+      - name: Install Haxe libraries
+        run: |
+          haxelib setup ~/haxelib
+          haxelib install lime 7.9.0 --quiet --always
+          haxelib install openfl 9.1.0 --quiet --always
+          haxelib install flixel 4.11.0 --quiet --always
+          haxelib install flixel-addons 2.11.0 --quiet --always
+          haxelib install flixel-ui 2.4.0 --quiet --always
+          haxelib install actuate --quiet --always
+          haxelib git tentools https://github.com/TentaRJ/tentools --quiet --always
+          haxelib set lime 7.9.0 --always
+          haxelib set openfl 9.1.0 --always
+          haxelib set flixel 4.11.0 --always
+          haxelib list
+
+      - name: Add empty GameJolt keys
+        run: |
+          if [ ! -f source/GJKeys.hx ]; then
+            echo 'package;' > source/GJKeys.hx
+            echo 'class GJKeys { public static var id:Int = 0; public static var key:String = ""; }' >> source/GJKeys.hx
+          fi
+
+      - name: Compile
+        run: |
+          set +e
+          haxelib run lime build html5 -release 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          if [ $code -ne 0 ]; then
+            ERRS=$(grep -n -E "error|Error|characters|Type not found|Unknown identifier" build.log | grep -v -i "warning" | head -15 | cut -c1-250 | tr '\n' '|')
+            echo "::error::ERRORS ${ERRS}"
+          fi
+          exit $code
+
+      - name: Add the cutscene pictures next to the page
+        run: |
+          BIN=export/release/html5/bin
+          mv webframes "$BIN/videoframes"
+          echo "::notice::Web build size: $(du -sh $BIN | cut -f1), $(find $BIN -type f | wc -l) files"
+
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: export/release/html5/bin
+          force_orphan: true

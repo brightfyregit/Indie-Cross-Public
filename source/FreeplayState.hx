@@ -1,6 +1,10 @@
 package;
 
-#if mobile
+#if !cpp
+import Discord.DiscordClient; // web: the class exists but does nothing
+#end
+
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -27,7 +31,9 @@ import openfl.media.Sound;
 import openfl.media.SoundChannel;
 import openfl.media.SoundTransform;
 import openfl.utils.Assets;
+#if sys
 import sys.thread.Thread;
+#end
 import flixel.input.keyboard.FlxKey;
 
 using StringTools;
@@ -102,7 +108,7 @@ class FreeplayState extends MusicBeatState
 	{
 		super.create();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(LEFT_FULL, A_B_C);
 		#end
 

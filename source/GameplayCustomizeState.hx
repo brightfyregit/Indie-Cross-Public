@@ -1,4 +1,7 @@
-#if mobile
+#if !cpp
+import Discord.DiscordClient; // web: the class exists but does nothing
+#end
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 import flixel.input.gamepad.FlxGamepad;
@@ -40,7 +43,7 @@ class GameplayCustomizeState extends MusicBeatState
 	{
 		super.create();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(NONE, B);
 		#end
 

@@ -50,6 +50,7 @@ class TouchKeys
 		started = true;
 
 		var stage = FlxG.stage;
+		openfl.ui.Multitouch.inputMode = openfl.ui.MultitouchInputMode.TOUCH_POINT;
 		// high priority so these run before Flixel's own mouse listeners
 		stage.addEventListener(TouchEvent.TOUCH_BEGIN, onTouchBegin, false, 100);
 		stage.addEventListener(TouchEvent.TOUCH_MOVE, onTouchMove, false, 100);

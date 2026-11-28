@@ -1,6 +1,10 @@
 package;
 
-#if mobile
+#if !cpp
+import Discord.DiscordClient; // web: the class exists but does nothing
+#end
+
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -41,7 +45,7 @@ class FreeplaySelect extends MusicBeatState
 	{
 		super.create();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(LEFT_RIGHT, A_B);
 		#end
 

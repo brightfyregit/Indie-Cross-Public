@@ -51,7 +51,7 @@ class MusicBeatState extends FNFState
 
 	var skippedFrames = 0;
 
-	#if mobile
+	#if (mobile || html5)
 	var virtualPad:android.flixel.FlxVirtualPad;
 	var padRequest:Array<Dynamic>;
 
@@ -88,7 +88,7 @@ class MusicBeatState extends FNFState
 	override function update(elapsed:Float)
 	{
 		updateCurStep();
-		#if mobile
+		#if (mobile || html5)
 		updateVirtualPad();
 		#end
 

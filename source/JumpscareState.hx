@@ -1,6 +1,6 @@
 package;
 
-#if mobile
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -21,7 +21,7 @@ class JumpscareState extends MusicBeatState
     {
         super.create();
 
-        #if mobile
+        #if (mobile || html5)
         addVirtualPad(NONE, A_B);
         #end
         

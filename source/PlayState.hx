@@ -1,5 +1,9 @@
 package;
 
+#if !cpp
+import Discord.DiscordClient; // web: the class exists but does nothing
+#end
+
 import lime.math.Vector2;
 import offsetMenus.AnimationDebug;
 import background.BendyBoy;
@@ -53,7 +57,7 @@ import openfl.media.Sound;
 import openfl.ui.KeyLocation;
 import openfl.ui.Keyboard;
 import openfl.utils.Assets;
-#if mobile
+#if (mobile || html5)
 import android.TouchKeys;
 import android.flixel.FlxHitbox;
 import android.flixel.FlxVirtualPad;
@@ -483,7 +487,7 @@ class PlayState extends MusicBeatState
 		dumpAddt = false;
 	}
 
-	#if mobile
+	#if (mobile || html5)
 	/** Touch controls: the four note lanes plus this song's dodge / attack buttons. */
 	var mobileHitbox:FlxHitbox;
 	var mobilePauseButton:FlxSprite;
@@ -2569,7 +2573,7 @@ class PlayState extends MusicBeatState
 				dodgeHud.alpha = 0.0001;
 		}
 
-		#if mobile
+		#if (mobile || html5)
 		createMobileControls();
 		#end
 
@@ -3680,7 +3684,7 @@ class PlayState extends MusicBeatState
 	{
 		bumpRate = 4;
 
-		#if mobile
+		#if (mobile || html5)
 		showMobileControls(true);
 		#end
 
@@ -4962,7 +4966,7 @@ class PlayState extends MusicBeatState
 
 	override function openSubState(SubState:FlxSubState)
 	{
-		#if mobile
+		#if (mobile || html5)
 		showMobileControls(false);
 		#end
 
@@ -5067,7 +5071,7 @@ class PlayState extends MusicBeatState
 
 	override function closeSubState()
 	{
-		#if mobile
+		#if (mobile || html5)
 		if (startedCountdown && !dead)
 			showMobileControls(true);
 		#end
@@ -5388,7 +5392,7 @@ class PlayState extends MusicBeatState
 			mechAnim.alpha = mechInstructions.alpha;
 		}
 
-		if (hasInstruction && (controls.ACCEPT #if mobile || FlxG.mouse.justPressed #end) && !inCutscene && !videoPlaying)
+		if (hasInstruction && (controls.ACCEPT #if (mobile || html5) || FlxG.mouse.justPressed #end) && !inCutscene && !videoPlaying)
 		{
 			hasInstruction = false;
 			camGame.visible = true;
@@ -7377,7 +7381,7 @@ class PlayState extends MusicBeatState
 			});
 		}
 
-		#if mobile
+		#if (mobile || html5)
 		if (mobileHeartPad != null)
 		{
 			var showPad:Bool = utmode && mobileHitbox != null && mobileHitbox.visible;
@@ -7794,7 +7798,7 @@ class PlayState extends MusicBeatState
 
 	function endSong():Void
 	{
-		#if mobile
+		#if (mobile || html5)
 		showMobileControls(false);
 		#end
 
@@ -7935,7 +7939,7 @@ class PlayState extends MusicBeatState
 				{
 					if (SONG.song.toLowerCase().contains('gose'))
 					{
-						Sys.exit(0);
+						openfl.system.System.exit(0);
 					}
 					else
 					{

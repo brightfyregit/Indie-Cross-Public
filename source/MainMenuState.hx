@@ -1,7 +1,11 @@
 
 package;
 
-#if mobile
+#if !cpp
+import Discord.DiscordClient; // web: the class exists but does nothing
+#end
+
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -292,7 +296,7 @@ class MainMenuState extends MusicBeatState
 	{
 		super.create();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(UP_DOWN, A_B);
 		#end
 
@@ -348,7 +352,7 @@ class MainMenuState extends MusicBeatState
 		#end
 		add(versionText);
 
-		if (#if mobile false && #end !FlxG.save.data.stopGJ && !GameJoltAPI.getStatus())
+		if (#if (mobile || html5) false && #end !FlxG.save.data.stopGJ && !GameJoltAPI.getStatus())
 		{
 			if (!Main.logAsked)
 			{

@@ -1,6 +1,6 @@
 package;
 
-#if !mobile
+#if !(mobile || html5)
 
 import flixel.input.gamepad.FlxGamepad;
 import flixel.FlxG;
@@ -223,7 +223,7 @@ class VideoHandler
 }
 #end
 
-#if mobile
+#if (mobile || html5)
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.FlxState;
@@ -473,6 +473,14 @@ class VideoFrames
 	var dir:String;
 	var repeat:Bool;
 	var sound:FlxSound;
+	#if html5
+	/** web: pictures are downloaded while the cutscene plays */
+	var downloaded:Map<Int, BitmapData> = new Map();
+	var requested:Map<Int, Bool> = new Map();
+	var ready:Bool = false;
+	var audioPending:Bool = false;
+	static inline var AHEAD:Int = 20;
+	#end
 	var clockStart:Float = 0;
 	var pausedAt:Float = -1;
 	var shownFrame:Int = -1;
@@ -490,11 +498,17 @@ class VideoFrames
 		if (name.endsWith('.mp4'))
 			name = name.substr(0, name.length - 4);
 		dir = 'assets/videoframes/' + name + '/';
+		var infoPath = dir + 'info.txt';
+		#if html5
+		// web: pictures + sound are plain files next to the page, only the info is preloaded
+		dir = 'videoframes/' + name + '/';
+		infoPath = 'assets/videoinfo/' + name + '.txt';
+		#end
 
-		if (!Assets.exists(dir + 'info.txt'))
+		if (!Assets.exists(infoPath))
 			return;
 
-		var info = Assets.getText(dir + 'info.txt').trim().split(' ');
+		var info = Assets.getText(infoPath).trim().split(' ');
 		fps = Std.parseFloat(info[0]);
 		frameCount = Std.parseInt(info[1]);
 		videoWidth = Std.parseInt(info[2]);
@@ -504,6 +518,30 @@ class VideoFrames
 		if (frameCount <= 0 || Math.isNaN(fps) || fps <= 0)
 			return;
 
+		#if html5
+		var pictureWidth = info.length > 6 ? Std.parseInt(info[5]) : 480;
+		var pictureHeight = info.length > 6 ? Std.parseInt(info[6]) : 270;
+		canvas = new BitmapData(pictureWidth, pictureHeight, false, 0xFF000000);
+		shownFrame = 0;
+		requestAhead(1);
+		if (hasAudio)
+		{
+			audioPending = true;
+			openfl.media.Sound.loadFromFile(dir + 'audio.' + Paths.SOUND_EXT).onComplete(function(loaded)
+			{
+				sound = new FlxSound().loadEmbedded(loaded, repeat);
+				FlxG.sound.list.add(sound);
+				audioPending = false;
+			}).onError(function(e)
+			{
+				trace('VIDEO no sound: ' + e);
+				audioPending = false;
+			});
+		}
+		ok = true;
+		return;
+		#end
+
 		var first:BitmapData = loadFrame(1);
 		if (first == null)
 			return;
@@ -512,9 +550,9 @@ class VideoFrames
 		first.dispose();
 		shownFrame = 1;
 
-		if (hasAudio && Assets.exists(dir + 'audio.ogg'))
+		if (hasAudio && Assets.exists(dir + 'audio.' + Paths.SOUND_EXT))
 		{
-			sound = new FlxSound().loadEmbedded(Assets.getSound(dir + 'audio.ogg', false), repeat);
+			sound = new FlxSound().loadEmbedded(Assets.getSound(dir + 'audio.' + Paths.SOUND_EXT, false), repeat);
 			FlxG.sound.list.add(sound);
 		}
 
@@ -527,6 +565,10 @@ class VideoFrames
 		isPlaying = true;
 		finished = false;
 		clockStart = Lib.getTimer();
+		#if html5
+		if (!ready)
+			return;
+		#end
 		if (sound != null)
 			sound.play(true);
 	}
@@ -575,6 +617,17 @@ class VideoFrames
 		if (!ok || !isPlaying)
 			return;
 
+		#if html5
+		if (!ready)
+		{
+			// wait for the sound and the first pictures before starting
+			if (audioPending || !downloaded.exists(1))
+				return;
+			ready = true;
+			play();
+		}
+		#end
+
 		var seconds:Float = (Lib.getTimer() - clockStart) / 1000;
 		if (sound != null && sound.playing)
 			seconds = sound.time / 1000; // stay in sync with the sound
@@ -599,6 +652,28 @@ class VideoFrames
 
 		if (frame != shownFrame)
 		{
+			#if html5
+			// show the newest downloaded picture up to this point, keep downloading ahead
+			requestAhead(frame);
+			var best = -1;
+			for (i in downloaded.keys())
+				if (i <= frame && i > best)
+					best = i;
+			if (best != -1 && best != shownFrame)
+			{
+				var picture = downloaded.get(best);
+				canvas.copyPixels(picture, picture.rect, zero);
+				shownFrame = best;
+			}
+			for (i in [for (k in downloaded.keys()) k])
+			{
+				if (i < (best == -1 ? frame : best))
+				{
+					downloaded.get(i).dispose();
+					downloaded.remove(i);
+				}
+			}
+			#else
 			var picture:BitmapData = loadFrame(frame);
 			if (picture != null)
 			{
@@ -606,8 +681,30 @@ class VideoFrames
 				picture.dispose();
 			}
 			shownFrame = frame;
+			#end
 		}
 	}
+
+	#if html5
+	function requestAhead(from:Int)
+	{
+		var last = Std.int(Math.min(frameCount, from + AHEAD));
+		for (i in from...last + 1)
+		{
+			if (requested.exists(i))
+				continue;
+			requested.set(i, true);
+			var index = i;
+			BitmapData.loadFromFile(dir + 'f' + StringTools.lpad(Std.string(index), '0', 4) + '.jpg').onComplete(function(bmp:BitmapData)
+			{
+				if (index >= shownFrame)
+					downloaded.set(index, bmp);
+				else
+					bmp.dispose();
+			});
+		}
+	}
+	#end
 
 	function loadFrame(index:Int):BitmapData
 	{

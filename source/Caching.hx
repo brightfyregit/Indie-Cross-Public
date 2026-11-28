@@ -1,5 +1,9 @@
 package;
 
+#if !cpp
+import Discord.DiscordClient; // web: the class exists but does nothing
+#end
+
 import Shaders.FXHandler;
 import GameJolt.GameJoltAPI;
 import flixel.FlxG;
@@ -8,7 +12,9 @@ import flixel.graphics.FlxGraphic;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
 import lime.app.Application;
+#if sys
 import sys.thread.Thread;
+#end
 
 using StringTools;
 
@@ -70,7 +76,7 @@ class Caching extends MusicBeatState
 		{
 			FlxG.save.flush();
 			DiscordClient.shutdown();
-			Sys.exit(0);
+			openfl.system.System.exit(0);
 		});
 
 		FlxG.sound.muteKeys = null;
@@ -82,7 +88,7 @@ class Caching extends MusicBeatState
 		FlxG.mouse.useSystemCursor = true;
 		FlxG.console.autoPause = false;
 		FlxG.autoPause = FlxG.save.data.focusfreeze;
-		#if !mobile
+		#if !(mobile || html5)
 		switch (FlxG.save.data.resolution)
 		{
 			case 0:
@@ -124,13 +130,13 @@ class Caching extends MusicBeatState
 
 		FlxG.save.data.optimize = false;
 
-		#if mobile
+		#if (mobile || html5)
 		FlxG.save.data.cachestart = false;
 		#end
 
 		if (FlxG.save.data.cachestart)
 		{
-			Thread.create(() ->
+			ThreadCompat.create(() ->
 			{
 				cache();
 			});

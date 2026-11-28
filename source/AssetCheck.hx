@@ -13,7 +13,7 @@ class AssetCheck
 {
 	public static function exists(path:String):Bool
 	{
-		#if mobile
+		#if (mobile || html5)
 		if (path.startsWith('./'))
 			path = path.substr(2);
 
@@ -22,7 +22,11 @@ class AssetCheck
 		{
 			var at = path.indexOf('videos/');
 			var name = at == -1 ? path : path.substr(at + 'videos/'.length);
+			#if html5
+			return OpenFlAssets.exists('assets/videoinfo/' + name.substr(0, name.length - 4) + '.txt');
+			#else
 			return OpenFlAssets.exists('assets/videoframes/' + name.substr(0, name.length - 4) + '/info.txt');
+			#end
 		}
 
 		if (OpenFlAssets.exists(path))
@@ -41,7 +45,7 @@ class AssetCheck
 
 	public static function bitmap(path:String):BitmapData
 	{
-		#if mobile
+		#if (mobile || html5)
 		if (path.startsWith('./'))
 			path = path.substr(2);
 		return OpenFlAssets.getBitmapData(path, false);

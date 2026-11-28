@@ -26,7 +26,7 @@ class MusicBeatSubstate extends FlxSubState
 		super();
 	}
 
-	#if mobile
+	#if (mobile || html5)
 	var virtualPad:android.flixel.FlxVirtualPad;
 	var padRequest:Array<Dynamic>;
 
@@ -63,7 +63,7 @@ class MusicBeatSubstate extends FlxSubState
 	override function update(elapsed:Float)
 	{
 		//everyStep();
-		#if mobile
+		#if (mobile || html5)
 		updateVirtualPad();
 		#end
 

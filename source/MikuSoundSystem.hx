@@ -26,16 +26,54 @@ class MikuSoundSystem
 		sound = new Sound();
 	}
 
+	#if html5
+	var wantedKey:String;
+	var playWhenLoaded:Bool = false;
+	#end
+
 	public function loadSound(key:String, cache:Bool = true)
 	{
+		#if html5
+		// web: songs are downloaded on demand, play() waits for the download
+		wantedKey = key;
+		playWhenLoaded = false;
+		sound = null;
+		var lib = WebAssets.libraryOf(key);
+		var fetch = function()
+		{
+			if (wantedKey != key || !Assets.exists(key))
+				return;
+			Assets.loadMusic(key, cache).onComplete(function(loaded:Sound)
+			{
+				if (wantedKey != key)
+					return;
+				sound = loaded;
+				if (playWhenLoaded)
+					play();
+			});
+		};
+		if (lib != null)
+			WebAssets.library(lib, fetch);
+		else
+			fetch();
+		#else
 		if (sound != null)
 			sound = Assets.getMusic(key, cache);
 		else
 			trace('sound is null dickhead');
+		#end
 	}
 
 	public function play()
 	{
+		#if html5
+		if (sound == null)
+		{
+			playWhenLoaded = true;
+			return;
+		}
+		playWhenLoaded = false;
+		#end
 		channel = sound.play();
 		channel.soundTransform = new SoundTransform(volume);
 	}
@@ -50,6 +88,9 @@ class MikuSoundSystem
 
 	public function stop()
 	{
+		#if html5
+		playWhenLoaded = false;
+		#end
 		if (channel != null)
 		{
 			channel.stop();

@@ -272,7 +272,7 @@ class TitleState extends MusicBeatState
 
 	public static function restart()
 	{
-		#if mobile
+		#if (mobile || html5)
 		// phones cannot relaunch the app: restart the game inside it instead
 		FlxG.resetGame();
 		#elseif cpp

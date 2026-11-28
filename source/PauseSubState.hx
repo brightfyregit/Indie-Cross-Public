@@ -1,6 +1,6 @@
 package;
 
-#if mobile
+#if (mobile || html5)
 import android.flixel.FlxVirtualPad;
 #end
 
@@ -55,7 +55,7 @@ class PauseSubState extends MusicBeatSubstate
 	{
 		super();
 
-		#if mobile
+		#if (mobile || html5)
 		addVirtualPad(UP_DOWN, A_B);
 		#end
 		FlxG.mouse.visible = true;

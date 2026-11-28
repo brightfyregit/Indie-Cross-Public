@@ -1,7 +1,9 @@
 package;
 
 import flixel.FlxG;
+#if sys
 import Sys.sleep;
+#end
 
 using StringTools;
 
