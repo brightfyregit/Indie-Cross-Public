@@ -130,7 +130,7 @@ class StoryMenuState extends MusicBeatState
 		super.create();
 
 		#if mobile
-		addVirtualPad(LEFT_FULL, A_B);
+		addVirtualPad(LEFT_FULL, A_B_C);
 		#end
 
 		persistentUpdate = true;
@@ -222,7 +222,7 @@ class StoryMenuState extends MusicBeatState
 
 		diffmechTween = FlxTween.tween(this, {}, 0);
 
-		holdshifttext = new FlxText(8, 257, 0, "Hold 'SHIFT' to change", 24);
+		holdshifttext = new FlxText(8, 257, 0, #if mobile "Hold 'C' to change" #else "Hold 'SHIFT' to change" #end, 24);
 		holdshifttext.setFormat(HelperFunctions.returnMenuFont(scoreText), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		holdshifttext.borderSize = 1.5;
 		holdshifttext.antialiasing = FlxG.save.data.highquality;

@@ -154,7 +154,7 @@ class AdminPanelState extends MusicBeatState
 				case 'diff':
 					b.text = 'Difficulty: ' + HelperFunctions.difficultyFromInt(difficulty).toUpperCase();
 				case 'mech':
-					b.text = 'Mechanics: ' + HelperFunctions.mechDifficultyFromInt(FreeplayState.curMechDifficulty).toUpperCase();
+					b.text = 'Mechs: ' + HelperFunctions.mechDifficultyFromInt(FreeplayState.curMechDifficulty).toUpperCase();
 				case 'bot':
 					b.text = 'Botplay: ' + onOff(FlxG.save.data.botplay == true);
 				case 'god':

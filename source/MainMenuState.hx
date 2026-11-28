@@ -348,7 +348,7 @@ class MainMenuState extends MusicBeatState
 		#end
 		add(versionText);
 
-		if (!FlxG.save.data.stopGJ && !GameJoltAPI.getStatus())
+		if (#if mobile false && #end !FlxG.save.data.stopGJ && !GameJoltAPI.getStatus())
 		{
 			if (!Main.logAsked)
 			{

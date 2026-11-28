@@ -214,6 +214,7 @@ class FlxVirtualPad extends FlxSpriteGroup
 			case 'right': android.TouchKeys.KEY_RIGHT;
 			case 'a': android.TouchKeys.KEY_ENTER;
 			case 'b': android.TouchKeys.KEY_ESCAPE;
+			case 'c': android.TouchKeys.KEY_SHIFT;
 			default: -1;
 		}
 		if (keyCode != -1)

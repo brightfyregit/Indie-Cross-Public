@@ -4769,6 +4769,10 @@ class PlayState extends MusicBeatState
 			}
 
 			babyArrow.animation.play('static');
+			if (babyArrow.animation.curAnim == null)
+				trace('STRUM ' + player + ':' + i + ' has no static animation. skin='
+					+ (noteskinSprite == null ? 'null' : noteskinSprite.numFrames + ' frames, parent=' + noteskinSprite.parent)
+					+ ' anims=' + animNames(babyArrow));
 
 			switch (SONG.song.toLowerCase())
 			{
@@ -8269,6 +8273,14 @@ class PlayState extends MusicBeatState
 
 	// THIS FUNCTION JUST FUCKS WIT HELD NOTES AND BOTPLAY/REPLAY (also gamepad shit)
 
+	var loggedBrokenStrum:Bool = false;
+
+	@:privateAccess
+	function animNames(spr:FlxSprite):String
+	{
+		return [for (name in spr.animation._animations.keys()) name].join(',');
+	}
+
 	private function keyShit():Void // I've invested in emma stocks
 	{
 		// control arrays, order L D R U
@@ -8437,6 +8449,25 @@ class PlayState extends MusicBeatState
 
 		playerStrums.forEach(function(spr:FlxSprite)
 		{
+			if (spr.animation == null || spr.animation.curAnim == null)
+			{
+				// seen on Android in the Cuphead songs: log once what is wrong and skip this arrow
+				if (spr.animation != null)
+					spr.animation.play('static');
+				if (spr.animation == null || spr.animation.curAnim == null)
+				{
+					if (!loggedBrokenStrum)
+					{
+						loggedBrokenStrum = true;
+						trace('STRUM BROKEN id=' + spr.ID + ' exists=' + spr.exists + ' hold=' + holdArray + ' press=' + pressArray
+							+ ' anims=' + (spr.animation == null ? 'destroyed' : animNames(spr))
+							+ ' frames=' + (spr.frames == null ? 'null' : Std.string(spr.frames.numFrames))
+							+ ' skin=' + (noteskinSprite == null ? 'null' : Std.string(noteskinSprite.numFrames)));
+					}
+					return;
+				}
+			}
+
 			if (pressArray[spr.ID] && spr.animation.curAnim.name != 'confirm' && spr.animation.curAnim.name != 'pressed' && !utmode)
 				spr.animation.play('pressed');
 
