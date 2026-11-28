@@ -55,12 +55,18 @@ class GameJoltAPI
 
 	public static function connect()
 	{
+		#if html5
+		return; // web: the GameJolt library crashes in browsers and these builds have no keys
+		#end
 		trace("Grabbing API keys...");
 		GJApi.init(Std.int(GJKeys.id), Std.string(GJKeys.key), false);
 	}
 
 	public static function authDaUser(in1, in2, ?loginArg:Bool = false)
 	{
+		#if html5
+		return;
+		#end
 		if (!userLogin)
 		{
 			GJApi.authUser(in1, in2, function(v:Bool)
