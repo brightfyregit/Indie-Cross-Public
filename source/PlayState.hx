@@ -515,6 +515,13 @@ class PlayState extends MusicBeatState
 		camMobile.bgColor.alpha = 0;
 		FlxG.cameras.add(camMobile, false);
 
+		// the touch row below replaces the ATTACK / DODGE indicator icons on the left, so hide them
+		// (only drawing is turned off: the game still uses their alpha to allow attacking / dodging)
+		if (attackHud != null)
+			attackHud.visible = false;
+		if (dodgeHud != null)
+			dodgeHud.visible = false;
+
 		// note lanes + a row of ATTACK / DODGE buttons along the top for songs with those mechanics
 		mobileHitbox = new FlxHitbox(mobileMechanics());
 		mobileHitbox.cameras = [camMobile];
