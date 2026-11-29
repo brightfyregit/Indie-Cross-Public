@@ -262,14 +262,18 @@ class Main extends Sprite
 			// clear songs
 			for (i in 0...idk.length)
 			{
+				#if !html5 // web: downloaded songs are managed by WebAssets (one song kept at a time)
 				Assets.cache.clear(idk[i] + "songs");
+				#end
 				Assets.cache.clear(idk[i] + "sans/sounds");
 				Assets.cache.clear(idk[i] + "cuphead/sounds");
 				Assets.cache.clear(idk[i] + "bendy/sounds");
 				Assets.cache.clear(idk[i] + "shared/sounds");
 			}
+			#if !html5
 			openfl.Assets.cache.clear("songs");
 			openfl.Assets.cache.clear("assets/songs");
+			#end
 			// garbage disposal
 			System.gc();
 		}
