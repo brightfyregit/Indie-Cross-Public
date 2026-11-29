@@ -13,6 +13,8 @@ jobs:
     name: Build HTML5 and publish to GitHub Pages
     runs-on: ubuntu-22.04
     timeout-minutes: 90
+    env:
+      PUBLIC_REPO_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -171,7 +173,20 @@ jobs:
           mv webframes "$BIN/videoframes"
           echo "::notice::Web build size: $(du -sh $BIN | cut -f1), $(find $BIN -type f | wc -l) files"
 
-      - name: Publish to GitHub Pages
+      # With the PUBLIC_REPO_TOKEN secret set, the game goes to the public IndieCross-Port repo
+      # (erthacoolyetlol72.github.io/IndieCross-Port/), so this source repo can stay private.
+      - name: Publish to IndieCross-Port
+        if: env.PUBLIC_REPO_TOKEN != ''
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ env.PUBLIC_REPO_TOKEN }}
+          external_repository: erthacoolyetlol72/IndieCross-Port
+          publish_branch: gh-pages
+          publish_dir: export/release/html5/bin
+          force_orphan: true
+
+      - name: Publish to GitHub Pages (this repo)
+        if: env.PUBLIC_REPO_TOKEN == ''
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
