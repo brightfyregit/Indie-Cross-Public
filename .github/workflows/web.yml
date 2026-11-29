@@ -69,22 +69,29 @@ jobs:
                   if not f.lower().endswith('.png'):
                       continue
                   path = os.path.join(root, f)
+                  if path.replace(os.sep, '/').startswith('assets/notes/'):
+                      continue  # note sheets stay full size (held notes are clipped, which needs exact sizes)
                   with Image.open(path) as im:
                       w, h = im.size
-                      if max(w, h) <= 4096:
+                      # over 4096 px: a third of the size; 2049-4096 px: half
+                      if max(w, h) > 4096:
+                          factor = 3
+                      elif max(w, h) > 2048:
+                          factor = 2
+                      else:
                           continue
-                      small = im.convert('RGBA').resize(((w + 1) // 2, (h + 1) // 2), Image.LANCZOS)
+                      small = im.convert('RGBA').resize(((w + factor - 1) // factor, (h + factor - 1) // factor), Image.LANCZOS)
                   small.save(path, optimize=True)
                   saved += w * h * 4 - small.size[0] * small.size[1] * 4
                   # asset id used by the game: assets/preload/x -> assets/x (preload is renamed)
                   rel = path.replace(os.sep, '/')
                   if rel.startswith('assets/preload/'):
                       rel = 'assets/' + rel[len('assets/preload/'):]
-                  listed.append(rel)
+                  listed.append('%s %d' % (rel, factor))
           os.makedirs('assets/preload/data', exist_ok=True)
           with open('assets/preload/data/web-half-size.txt', 'w') as out:
               out.write('\n'.join(sorted(listed)) + '\n')
-          print('::notice::Half-size images: %d, about %.1f GB less memory' % (len(listed), saved / 1e9))
+          print('::notice::Smaller images: %d, about %.1f GB less memory' % (len(listed), saved / 1e9))
           PY
 
       - name: Convert sounds to mp3 (iPhone Safari)

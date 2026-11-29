@@ -7,7 +7,8 @@ package;
  */
 class WebImages
 {
-	static var halfSize:Map<String, Bool>;
+	/** image path -> how many times smaller it is stored */
+	static var halfSize:Map<String, Float>;
 
 	/** 2 for an image stored at half size, otherwise 1. */
 	public static function scaleFor(key:String):Float
@@ -25,9 +26,16 @@ class WebImages
 			{
 				for (line in openfl.utils.Assets.getText(list).split("\n"))
 				{
+					// "assets/shared/images/x.png 3" (older lists have no number: 2)
 					line = StringTools.trim(line);
-					if (line != "")
-						halfSize.set(line, true);
+					if (line == "")
+						continue;
+					var space = line.lastIndexOf(" ");
+					var factor = space == -1 ? Math.NaN : Std.parseFloat(line.substr(space + 1));
+					if (Math.isNaN(factor))
+						halfSize.set(line, 2);
+					else
+						halfSize.set(line.substr(0, space), factor);
 				}
 			}
 			trace("WEB half-size images: " + Lambda.count(halfSize));
@@ -38,7 +46,7 @@ class WebImages
 		var colon = path.indexOf(":");
 		if (colon != -1)
 			path = path.substr(colon + 1);
-		return halfSize.exists(path) ? 2 : 1;
+		return halfSize.exists(path) ? halfSize.get(path) : 1;
 		#else
 		return 1;
 		#end
