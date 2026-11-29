@@ -93,7 +93,8 @@ class SansDialogueBox extends FlxSpriteGroup
 				dialogueStarted = true;
 			}
 
-			if (PlayerSettings.player1.controls.ACCEPT)
+			// a tap / click anywhere also moves the dialogue on (phones have no Enter key)
+			if (PlayerSettings.player1.controls.ACCEPT || FlxG.mouse.justPressed)
 			{
 				accept();
 			}
