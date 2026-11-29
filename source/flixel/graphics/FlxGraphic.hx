@@ -620,7 +620,8 @@ class FlxGraphic implements IFlxDestroyable
 	function get_imageFrame():FlxImageFrame
 	{
 		if (_imageFrame == null)
-			_imageFrame = FlxImageFrame.fromRectangle(this, FlxRect.get(0, 0, bitmap.width, bitmap.height));
+			// WEB HALF-SIZE: the whole image in original units (width/height), not the smaller texture size
+			_imageFrame = FlxImageFrame.fromRectangle(this, FlxRect.get(0, 0, width, height));
 
 		return _imageFrame;
 	}
