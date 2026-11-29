@@ -490,8 +490,6 @@ class PlayState extends MusicBeatState
 	var camMobile:FlxCamera;
 	/** d-pad shown while the Undertale heart can be moved (Sans songs), it presses the arrow keys like on PC */
 	var mobileHeartPad:FlxVirtualPad;
-	var mobileAttackIcon:Bool = false;
-	var mobileDodgeIcon:Bool = false;
 
 	/** Which mechanic buttons this song needs (the same songs that show the dodge / attack icons). */
 	function mobileMechanics():HitboxMechanics
@@ -517,23 +515,10 @@ class PlayState extends MusicBeatState
 		camMobile.bgColor.alpha = 0;
 		FlxG.cameras.add(camMobile, false);
 
-		// the game's own ATTACK / DODGE icons are the mechanic buttons (see below), so the lanes
-		// fill the screen; a button row is only added for a mechanic that has no icon on screen
-		var attackIcon:Bool = attackHud != null && members.indexOf(attackHud) != -1;
-		var dodgeIcon:Bool = dodgeHud != null && members.indexOf(dodgeHud) != -1;
-		var needed:HitboxMechanics = mobileMechanics();
-		var needAttack:Bool = needed == HitboxMechanics.ATTACK || needed == HitboxMechanics.ATTACK_DODGE || needed == HitboxMechanics.ATTACK_SIDES_DODGE;
-		var needDodge:Bool = needed == HitboxMechanics.DODGE || needed == HitboxMechanics.ATTACK_DODGE || needed == HitboxMechanics.ATTACK_SIDES_DODGE;
-		var rowAttack:Bool = needAttack && !attackIcon;
-		var rowDodge:Bool = needDodge && !dodgeIcon;
-		var row:HitboxMechanics = rowAttack && rowDodge ? HitboxMechanics.ATTACK_DODGE : (rowAttack ? HitboxMechanics.ATTACK : (rowDodge ? HitboxMechanics.DODGE : HitboxMechanics.NONE));
-
-		mobileHitbox = new FlxHitbox(row);
+		// note lanes + a row of ATTACK / DODGE buttons along the top for songs with those mechanics
+		mobileHitbox = new FlxHitbox(mobileMechanics());
 		mobileHitbox.cameras = [camMobile];
 		add(mobileHitbox);
-
-		mobileAttackIcon = needAttack && attackIcon;
-		mobileDodgeIcon = needDodge && dodgeIcon;
 
 		// added after the hitbox so its buttons win where they overlap the lanes
 		mobileHeartPad = new FlxVirtualPad(FlxDPadMode.LEFT_FULL, FlxActionMode.NONE);
@@ -557,18 +542,6 @@ class PlayState extends MusicBeatState
 		showMobileControls(false);
 	}
 
-	/** Bendy: attack Piper (right) when only Piper is attacking, otherwise Striker (left). */
-	function mobileAttackSide():Int
-	{
-		var piperAttacking = currentPiper != null && currentPiper.attacking;
-		var strikerAttacking = currentStriker != null && currentStriker.attacking;
-		if (piperAttacking && !strikerAttacking)
-			return TouchKeys.LOCATION_RIGHT;
-		if (!strikerAttacking && currentPiper != null && currentStriker == null)
-			return TouchKeys.LOCATION_RIGHT;
-		return TouchKeys.LOCATION_LEFT;
-	}
-
 	/** Shows / hides the touch controls (hidden ones do nothing, so menus on top can be tapped). */
 	function showMobileControls(show:Bool):Void
 	{
@@ -576,22 +549,6 @@ class PlayState extends MusicBeatState
 			mobileHitbox.visible = show;
 		if (mobilePauseButton != null)
 			mobilePauseButton.visible = show;
-		// the icons only work while the touch controls are up (not under the pause menu);
-		// registered after the lanes so a touch on an icon presses the icon, not the lane under it
-		if (mobileAttackIcon)
-		{
-			if (show)
-				TouchKeys.register(attackHud, TouchKeys.KEY_SHIFT, TouchKeys.LOCATION_LEFT, mobileAttackSide, 25, true);
-			else
-				TouchKeys.unregister(attackHud);
-		}
-		if (mobileDodgeIcon)
-		{
-			if (show)
-				TouchKeys.register(dodgeHud, TouchKeys.KEY_SPACE, 0, null, 25, true);
-			else
-				TouchKeys.unregister(dodgeHud);
-		}
 		if (!show)
 			TouchKeys.releaseAll();
 	}
@@ -4300,6 +4257,10 @@ class PlayState extends MusicBeatState
 		}
 
 		dataNotes.sort((a, b) -> Std.int(a.strumTime - b.strumTime)); // sort by the earliest note
+
+		#if (mobile || html5)
+		trace('INPUT lane ' + data + ' at ' + Std.int(Conductor.songPosition) + 'ms, hittable notes: ' + dataNotes.length + ', songStarted=' + songStarted);
+		#end
 
 		if (dataNotes.length != 0)
 		{

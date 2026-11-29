@@ -282,6 +282,8 @@ class TouchKeys
 		if (FlxG.stage == null)
 			return;
 
+		trace('TOUCHKEY ' + (type == KeyboardEvent.KEY_DOWN ? 'down' : 'up') + ' ' + keyCode + (location != 0 ? ' side ' + location : ''));
+
 		FlxG.stage.dispatchEvent(new KeyboardEvent(type, true, false, 0, keyCode, cast location, false, false, keyCode == KEY_SHIFT));
 	}
 
