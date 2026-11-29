@@ -76,7 +76,35 @@ class Achievements
 			Main.gjToastManager.createToast("assets/achievements/images/" + Achievements.achievements[ID].img + ".png", Achievements.achievements[ID].name, Achievements.achievements[ID].desc, hasSound, Achievements.achievements[ID].color);
 	
 			FlxG.save.flush();
+			shareWithSite();
 		}
+	}
+
+	/**
+	 * Web version only: copies which achievements are unlocked into the browser's storage under
+	 * "indiecross-achievements", so the FNF Ports site (same address) can show them.
+	 * Saved as JSON: {"unlocked":[ids], "total":n, "updated":time}.
+	 */
+	public static function shareWithSite():Void
+	{
+		#if html5
+		try
+		{
+			var unlocked:Array<Int> = [];
+			var total:Int = 0;
+			for (a in achievements)
+			{
+				if (a.id == 0)
+					continue; // "What Is Blood?" is not a real achievement yet
+				total++;
+				if (FlxG.save.data.achievementsIndie != null && FlxG.save.data.achievementsIndie[a.id] == true)
+					unlocked.push(a.id);
+			}
+			js.Browser.window.localStorage.setItem('indiecross-achievements',
+				haxe.Json.stringify({unlocked: unlocked, total: total, updated: Date.now().getTime()}));
+		}
+		catch (e:Dynamic) {}
+		#end
 	}
 
 	public static function gotAll():Bool
@@ -122,5 +150,6 @@ class Achievements
 			FlxG.save.data.achievementsIndie[achievements[i].id] = false;
 		}
 		FlxG.save.flush();
+		shareWithSite();
 	}
 }
