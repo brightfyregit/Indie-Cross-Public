@@ -272,6 +272,19 @@ class MainMenuState extends MusicBeatState
 
 	var disableInput:Bool = false;
 	var adminButton:FlxText;
+	var cornerTaps:Int = 0;
+	var lastCornerTap:Float = 0;
+
+	function makeAdminButton()
+	{
+		if (!AdminUnlock.unlocked())
+			return;
+		adminButton = new FlxText(12, 10, 0, 'ADMIN', 30);
+		adminButton.setFormat(null, 30, FlxColor.YELLOW, LEFT, OUTLINE, FlxColor.BLACK);
+		adminButton.borderSize = 2;
+		adminButton.scrollFactor.set();
+		adminButton.alpha = 0.8;
+	}
 	var menuPosTweens:Array<FlxTween>;
 	
 	var loginScreen:LoginScreen;
@@ -300,12 +313,8 @@ class MainMenuState extends MusicBeatState
 		addVirtualPad(UP_DOWN, A_B);
 		#end
 
-		// testing panel (tap here, or F2 on PC)
-		adminButton = new FlxText(12, 10, 0, 'ADMIN', 30);
-		adminButton.setFormat(null, 30, FlxColor.YELLOW, LEFT, OUTLINE, FlxColor.BLACK);
-		adminButton.borderSize = 2;
-		adminButton.scrollFactor.set();
-		adminButton.alpha = 0.8;
+		// testing panel (tap here, or F2 on PC): only shown once the admin code was entered
+		makeAdminButton();
 
 		#if debug
 		debugTools = true;
@@ -495,8 +504,32 @@ class MainMenuState extends MusicBeatState
 	{
 		super.update(elapsed);
 
+		if (adminButton == null && AdminUnlock.unlocked())
+			makeAdminButton(); // the code was just entered
+
 		if (adminButton != null && !disableInput && members.indexOf(adminButton) == -1)
 			add(adminButton); // added last so it is drawn above the menu
+
+		// phones: 5 quick taps in the top-left corner open the number pad for the admin code
+		if (adminButton == null && !disableInput && FlxG.mouse.justPressed)
+		{
+			var p = FlxG.mouse.getScreenPosition();
+			if (p.x < 160 && p.y < 120)
+			{
+				var now = haxe.Timer.stamp();
+				cornerTaps = (now - lastCornerTap < 1.0) ? cornerTaps + 1 : 1;
+				lastCornerTap = now;
+				if (cornerTaps >= 5)
+				{
+					cornerTaps = 0;
+					disableInput = true;
+					var pad = new AdminCodeSubState();
+					pad.closeCallback = function() disableInput = false;
+					openSubState(pad);
+				}
+			}
+			p.put();
+		}
 
 		if (adminButton != null && !disableInput
 			&& (FlxG.keys.justPressed.F2 || (FlxG.mouse.justPressed && FlxG.mouse.overlaps(adminButton))))

@@ -150,6 +150,8 @@ class Main extends Sprite
 		android.TouchKeys.init();
 		#end
 
+		AdminUnlock.init(); // listens for the admin code on the keyboard
+
 		#if html5
 		// web: Flixel blocks the arrow keys and SPACE for every other listener (so the page does not
 		// scroll); the game reads notes from those key events, so the touch lanes need them
