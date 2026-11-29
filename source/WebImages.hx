@@ -46,6 +46,10 @@ class WebImages
 		var colon = path.indexOf(":");
 		if (colon != -1)
 			path = path.substr(colon + 1);
+		// unique copies get a number after the name ("x.png2")
+		var png = path.indexOf(".png");
+		if (png != -1)
+			path = path.substr(0, png + 4);
 		return halfSize.exists(path) ? halfSize.get(path) : 1;
 		#else
 		return 1;

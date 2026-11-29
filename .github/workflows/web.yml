@@ -73,14 +73,25 @@ jobs:
                       continue  # note sheets stay full size (held notes are clipped, which needs exact sizes)
                   with Image.open(path) as im:
                       w, h = im.size
-                      # over 4096 px: a third of the size; 2049-4096 px: half
-                      if max(w, h) > 4096:
+                      # sprite sheets (have an .xml): over 4096 px a third, 2049-4096 px half.
+                      # plain pictures (stage backgrounds, shown big on screen): only halved over 4096 px
+                      is_sheet = os.path.exists(path[:-4] + '.xml') or os.path.exists(path[:-4] + '.txt')
+                      if is_sheet and max(w, h) > 4096:
                           factor = 3
-                      elif max(w, h) > 2048:
+                      elif is_sheet and max(w, h) > 2048:
+                          factor = 2
+                      elif not is_sheet and max(w, h) > 4096:
                           factor = 2
                       else:
                           continue
-                      small = im.convert('RGBA').resize(((w + factor - 1) // factor, (h + factor - 1) // factor), Image.LANCZOS)
+                      # average whole pixel blocks (BOX) with premultiplied alpha ('RGBa'): no dark
+                      # fringes or junk pixels around transparent edges (LANCZOS caused both)
+                      size = ((w + factor - 1) // factor, (h + factor - 1) // factor)
+                      small = im.convert('RGBA').convert('RGBa').resize(size, Image.BOX).convert('RGBA')
+                      # nearly invisible specks left by averaging -> fully transparent
+                      r, g, b, a = small.split()
+                      a = a.point(lambda v: 0 if v < 6 else v)
+                      small = Image.merge('RGBA', (r, g, b, a))
                   small.save(path, optimize=True)
                   saved += w * h * 4 - small.size[0] * small.size[1] * 4
                   # asset id used by the game: assets/preload/x -> assets/x (preload is renamed)
