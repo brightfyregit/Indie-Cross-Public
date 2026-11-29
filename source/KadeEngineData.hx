@@ -201,6 +201,7 @@ class KadeEngineData
 		
 		if (FlxG.save.data.achievementsIndie == null)
 			Achievements.defaultAchievements(); 
+		Achievements.shareWithSite();
 
 		if (FlxG.save.data.shownalerts == null)
 			FlxG.save.data.shownalerts = [false, false, false];
