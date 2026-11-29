@@ -149,6 +149,10 @@ class Main extends Sprite
 		#end
 
 		#if html5
+		// web: Flixel blocks the arrow keys and SPACE for every other listener (so the page does not
+		// scroll); the game reads notes from those key events, so the touch lanes need them
+		FlxG.keys.preventDefaultKeys = [];
+
 		// web: keep the mouse cursor visible everywhere (the game hides it in songs),
 		// so the touch buttons can be tested on PC by clicking
 		FlxG.signals.postUpdate.add(function()
