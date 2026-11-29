@@ -486,6 +486,9 @@ class PlayState extends MusicBeatState
 	#if mobile
 	/** Touch controls: the four note lanes plus this song's dodge / attack buttons. */
 	var mobileHitbox:FlxHitbox;
+	var mobileAdminButton:FlxSprite;
+	var mobileAdminLabel:FlxText;
+	static inline var KEY_F7:Int = 118;
 	var mobilePauseButton:FlxSprite;
 	var camMobile:FlxCamera;
 	/** d-pad shown while the Undertale heart can be moved (Sans songs), it presses the arrow keys like on PC */
@@ -523,6 +526,7 @@ class PlayState extends MusicBeatState
 			dodgeHud.visible = false;
 
 		// note lanes + a row of ATTACK / DODGE buttons along the top for songs with those mechanics
+		FlxHitbox.PAUSE_SPACE = AdminUnlock.unlocked() ? 225 : 120; // admin button sits left of pause
 		mobileHitbox = new FlxHitbox(mobileMechanics());
 		mobileHitbox.cameras = [camMobile];
 		add(mobileHitbox);
@@ -546,6 +550,24 @@ class PlayState extends MusicBeatState
 		add(mobilePauseButton);
 		TouchKeys.register(mobilePauseButton, TouchKeys.KEY_ESCAPE);
 
+		// admin button (only after the admin code was entered): opens the in-song admin panel (F7)
+		if (AdminUnlock.unlocked())
+		{
+			mobileAdminButton = new FlxSprite(FlxG.width - 210, 10).makeGraphic(95, 95, 0x00000000, true);
+			mobileAdminButton.pixels.fillRect(new Rectangle(4, 22, 87, 51), 0xFF333333);
+			mobileAdminButton.pixels.fillRect(new Rectangle(8, 26, 79, 43), 0xFFFFD54F);
+			mobileAdminButton.dirty = true;
+			mobileAdminButton.scrollFactor.set();
+			mobileAdminButton.cameras = [camMobile];
+			add(mobileAdminButton);
+			mobileAdminLabel = new FlxText(mobileAdminButton.x, mobileAdminButton.y + 34, 95, 'ADMIN', 22);
+			mobileAdminLabel.setFormat(null, 22, 0xFF222222, CENTER);
+			mobileAdminLabel.scrollFactor.set();
+			mobileAdminLabel.cameras = [camMobile];
+			add(mobileAdminLabel);
+			TouchKeys.register(mobileAdminButton, KEY_F7);
+		}
+
 		showMobileControls(false);
 	}
 
@@ -559,6 +581,8 @@ class PlayState extends MusicBeatState
 			mobileHitbox.visible = show;
 		if (mobilePauseButton != null)
 			mobilePauseButton.visible = show;
+		if (mobileAdminButton != null)
+			mobileAdminButton.visible = mobileAdminLabel.visible = show;
 		if (!show)
 			TouchKeys.releaseAll();
 	}
@@ -6353,6 +6377,16 @@ class PlayState extends MusicBeatState
 		if (controls.PAUSE && startedCountdown && canPause && !transitioningToState && songStarted)
 		{
 			pauseGame();
+		}
+
+		if (adminSkipRequested && !paused && !transitioningToState)
+		{
+			adminSkipRequested = false;
+			endSong();
+		}
+		else if (FlxG.keys.justPressed.F7 && AdminUnlock.unlocked() && startedCountdown && canPause && !transitioningToState && songStarted && !paused)
+		{
+			openAdminPanel();
 		}
 
 		if ((FlxG.keys.justPressed.SEVEN && !dead && !transitioningToState) && (!isStoryMode || MainMenuState.debugTools))
@@ -12356,6 +12390,27 @@ class PlayState extends MusicBeatState
 	}
 
 	var forceAlt:Bool = false;
+
+	/** Set by the in-song admin panel's SKIP SONG: the song ends as if it was finished. */
+	public var adminSkipRequested:Bool = false;
+
+	public function setAdminGodMode(on:Bool):Void
+	{
+		cannotDie = on;
+	}
+
+	function openAdminPanel()
+	{
+		persistentUpdate = false;
+		persistentDraw = true;
+		paused = true;
+		if (gameVideos != null)
+		{
+			for (i in 0...gameVideos.length)
+				gameVideos[i].bitmap.pause();
+		}
+		openSubState(new AdminSongSubState());
+	}
 
 	function pauseGame()
 	{

@@ -53,7 +53,8 @@ class FlxHitbox extends FlxSpriteGroup
 	public var mechanicsHeight(default, null):Int = 0;
 
 	/** Space kept free at the right end of the mechanics row (for the pause button). */
-	public static inline var PAUSE_SPACE:Int = 120;
+	/** room kept free at the right end of the button row for the pause (and admin) buttons */
+	public static var PAUSE_SPACE:Int = 120;
 
 	/** Note lanes are invisible until touched, then show their colour like this. */
 	public static inline var LANE_IDLE_ALPHA:Float = 0.00001;
