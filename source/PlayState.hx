@@ -4111,6 +4111,8 @@ class PlayState extends MusicBeatState
 	{
 		@:privateAccess
 		var key = FlxKey.toStringMap.get(evt.keyCode);
+		if (key == null)
+			key = '';
 
 		var binds:Array<String> = [
 			FlxG.save.data.leftBind,
@@ -4139,7 +4141,8 @@ class PlayState extends MusicBeatState
 				data = i;
 		}
 
-		keys[data] = false;
+		if (data != -1) // not a note key (SPACE, SHIFT...)
+			keys[data] = false;
 	}
 
 	var inputSpacePressed:Bool = false;
@@ -4156,6 +4159,8 @@ class PlayState extends MusicBeatState
 
 		@:privateAccess
 		var key = FlxKey.toStringMap.get(Keyboard.__convertKeyCode(evt.keyCode));
+		if (key == null)
+			key = ''; // keys without a name (seen in the web build) would crash below
 
 		var binds:Array<String> = [
 			FlxG.save.data.leftBind,
