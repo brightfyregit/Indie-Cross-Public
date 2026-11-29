@@ -685,8 +685,10 @@ class FlxFrame implements IFlxDestroyable
 		{
 			// WEB HALF-SIZE: rectangles are given in original image units, the texture is smaller
 			var s:Float = parent != null ? parent.texScale : 1;
+			// make a new rectangle: callers reuse the one they pass (e.g. addSpriteSheetFrame reads its
+			// size afterwards for sourceSize), so changing it in place halved plain pictures
 			if (s != 1)
-				value.set(value.x / s, value.y / s, value.width / s, value.height / s);
+				value = FlxRect.get(value.x / s, value.y / s, value.width / s, value.height / s);
 
 			if (uv == null)
 				uv = FlxRect.get();
