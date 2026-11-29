@@ -435,8 +435,18 @@ class FlxFrame implements IFlxDestroyable
 	 * @param   frameToFill   Frame to fill with data. If `null` then a new frame will be created.
 	 * @return  Specified `frameToFill` object but filled with data.
 	 */
+	/** WEB HALF-SIZE: the frame rectangle in original image units (`frame` is in texture units). */
+	function originalFrame():FlxRect
+	{
+		var s:Float = parent != null ? parent.texScale : 1;
+		if (frame == null)
+			return FlxRect.get();
+		return FlxRect.get(frame.x * s, frame.y * s, frame.width * s, frame.height * s);
+	}
+
 	public function subFrameTo(rect:FlxRect, ?frameToFill:FlxFrame):FlxFrame
 	{
+		var f:FlxRect = originalFrame(); // WEB HALF-SIZE: work in original image units
 		if (frameToFill == null)
 		{
 			frameToFill = new FlxFrame(parent, angle);
@@ -458,11 +468,11 @@ class FlxFrame implements IFlxDestroyable
 			return frameToFill;
 		}
 
-		var clippedRect:FlxRect = FlxRect.get().setSize(frame.width, frame.height);
+		var clippedRect:FlxRect = FlxRect.get().setSize(f.width, f.height);
 		if (angle != FlxFrameAngle.ANGLE_0)
 		{
-			clippedRect.width = frame.height;
-			clippedRect.height = frame.width;
+			clippedRect.width = f.height;
+			clippedRect.height = f.width;
 		}
 
 		var ox:Float = Math.max(offset.x, 0);
@@ -493,12 +503,12 @@ class FlxFrame implements IFlxDestroyable
 			if (angle == FlxFrameAngle.ANGLE_NEG_90)
 			{
 				matrix.rotateByPositive90();
-				matrix.translate(frame.width, 0);
+				matrix.translate(f.width, 0);
 			}
 			else if (angle == FlxFrameAngle.ANGLE_90)
 			{
 				matrix.rotateByNegative90();
-				matrix.translate(0, frame.height);
+				matrix.translate(0, f.height);
 			}
 
 			if (angle != FlxFrameAngle.ANGLE_0)
@@ -508,7 +518,7 @@ class FlxFrame implements IFlxDestroyable
 			}
 
 			frameRect.fromTwoPoints(p1, p2);
-			frameRect.offset(frame.x, frame.y);
+			frameRect.offset(f.x, f.y);
 			frameToFill.frame = frameRect;
 			frameToFill.cacheFrameMatrix();
 		}
@@ -542,6 +552,7 @@ class FlxFrame implements IFlxDestroyable
 	 */
 	public function clipTo(clip:FlxRect, ?clippedFrame:FlxFrame):FlxFrame
 	{
+		var f:FlxRect = originalFrame(); // WEB HALF-SIZE: work in original image units
 		if (clippedFrame == null)
 		{
 			clippedFrame = new FlxFrame(parent, angle);
@@ -564,11 +575,11 @@ class FlxFrame implements IFlxDestroyable
 			return clippedFrame;
 		}
 
-		var clippedRect:FlxRect = FlxRect.get(0, 0).setSize(frame.width, frame.height);
+		var clippedRect:FlxRect = FlxRect.get(0, 0).setSize(f.width, f.height);
 		if (angle != FlxFrameAngle.ANGLE_0)
 		{
-			clippedRect.width = frame.height;
-			clippedRect.height = frame.width;
+			clippedRect.width = f.height;
+			clippedRect.height = f.width;
 		}
 
 		clip.offset(-offset.x, -offset.y);
@@ -595,12 +606,12 @@ class FlxFrame implements IFlxDestroyable
 			if (angle == FlxFrameAngle.ANGLE_NEG_90)
 			{
 				matrix.rotateByPositive90();
-				matrix.translate(frame.width, 0);
+				matrix.translate(f.width, 0);
 			}
 			else if (angle == FlxFrameAngle.ANGLE_90)
 			{
 				matrix.rotateByNegative90();
-				matrix.translate(0, frame.height);
+				matrix.translate(0, f.height);
 			}
 
 			if (angle != FlxFrameAngle.ANGLE_0)
@@ -610,7 +621,7 @@ class FlxFrame implements IFlxDestroyable
 			}
 
 			frameRect.fromTwoPoints(p1, p2);
-			frameRect.offset(frame.x, frame.y);
+			frameRect.offset(f.x, f.y);
 			clippedFrame.frame = frameRect;
 			clippedFrame.cacheFrameMatrix();
 		}
