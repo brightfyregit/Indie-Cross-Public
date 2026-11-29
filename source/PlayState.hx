@@ -556,6 +556,9 @@ class PlayState extends MusicBeatState
 	/** Shows / hides the touch controls (hidden ones do nothing, so menus on top can be tapped). */
 	function showMobileControls(show:Bool):Void
 	{
+		// keep them off while a mechanic instruction screen is up, so a tap anywhere closes it
+		if (hasInstruction)
+			show = false;
 		if (mobileHitbox != null)
 			mobileHitbox.visible = show;
 		if (mobilePauseButton != null)
@@ -1546,7 +1549,7 @@ class PlayState extends MusicBeatState
 		}
 		if (hasInstruction)
 		{
-			mechPressEnter = new FlxText(793, 672, 0, 'Press Enter to Continue', 32);
+			mechPressEnter = new FlxText(793, 672, 0, #if (mobile || html5) 'Tap to Continue' #else 'Press Enter to Continue' #end, 32);
 			mechPressEnter.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 			mechPressEnter.cameras = [camINSTRUCTION];
 			mechPressEnter.borderSize = 1.5;
@@ -5409,9 +5412,13 @@ class PlayState extends MusicBeatState
 			mechAnim.alpha = mechInstructions.alpha;
 		}
 
-		if (hasInstruction && (controls.ACCEPT #if (mobile || html5) || FlxG.mouse.justPressed #end) && !inCutscene && !videoPlaying)
+		if (hasInstruction && (controls.ACCEPT #if (mobile || html5) || FlxG.mouse.justPressed #if FLX_TOUCH || FlxG.touches.justStarted().length > 0 #end #end) && !inCutscene && !videoPlaying)
 		{
 			hasInstruction = false;
+			#if (mobile || html5)
+			if (startedCountdown && !dead)
+				showMobileControls(true);
+			#end
 			camGame.visible = true;
 			camHUD.visible = true;
 			camOVERLAY.visible = true;
