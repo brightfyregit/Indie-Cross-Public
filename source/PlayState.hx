@@ -6386,7 +6386,15 @@ class PlayState extends MusicBeatState
 		if (adminSkipRequested && !paused && !transitioningToState)
 		{
 			adminSkipRequested = false;
-			endSong();
+			// finish the song the same way as when the music ends (saves the score, moves the
+			// story playlist on to the next song, plays the end cutscene), not straight to endSong()
+			var finish = FlxG.sound.music != null ? FlxG.sound.music.onComplete : null;
+			if (FlxG.sound.music != null)
+				FlxG.sound.music.onComplete = null;
+			if (finish != null)
+				finish();
+			else
+				endSong();
 		}
 		else if (FlxG.keys.justPressed.F7 && AdminUnlock.unlocked() && startedCountdown && canPause && !transitioningToState && songStarted && !paused)
 		{
